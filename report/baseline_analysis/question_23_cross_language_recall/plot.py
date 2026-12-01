@@ -1,4 +1,4 @@
-"""Plot Recall@10 or Recall@50 by language pair from saved November 20 evaluations."""
+"""Plot Recall@10 or Recall@50 by language pair before and after Qwen3 reranking."""
 
 import argparse
 import json
@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from export_rerank import cohort_hash
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
@@ -21,8 +22,10 @@ CAMPAIGN = "narval-20261119-shared-indexes"
 SHARED = ROOT / "artifacts" / CAMPAIGN / "artifacts"
 CATALOG = HERE.parent / "question_20_local_results" / "retrieval_settings.csv"
 RESCORED = HERE.parent / "question_21_retrieval_tradeoffs" / "by_setting.csv"
+RERANKED = HERE / "reranker_recall_by_setting.csv"
 CORPORA = {"chemistry": "Chemistry patents", "eurlex": "EUR-Lex", "un": "UN"}
 BASELINES = {"bm25": "BM25", "dense": "Dense", "hybrid": "Hybrid"}
+PLOT_BASELINES = [*BASELINES, *(f"rerank-{baseline}" for baseline in BASELINES)]
 MODELS = ("bge-m3", "e5-large-instruct", "gte-multilingual-base", "qwen3-0.6B")
 LANGUAGES = {
     "ar": "Arabic",
@@ -76,7 +79,33 @@ def with_recall50(catalog):
     return catalog.rename(columns={"recall50": "Recall@50"})
 
 
-def corpus_scores(catalog, corpus, cutoff):
+def matched_reranking(original, reranked, judged, qrels_hash, fingerprint, cutoff):
+    recall = f"Recall@{cutoff}"
+    keys = [
+        "baseline", "model", "setting_id", "regime", "query_language", "target_languages",
+        "query_count", "parent_run_id", "qrels_hash", "corpus_fingerprint", "cohort_hash",
+    ]
+    cohorts = judged.groupby("setting_id").query_id.agg(cohort_hash)
+    control = original.rename(columns={"run_id": "parent_run_id"}).assign(
+        baseline="rerank-" + original.baseline,
+        qrels_hash=qrels_hash,
+        corpus_fingerprint=fingerprint,
+        cohort_hash=original.setting_id.map(cohorts),
+    )
+    matched = control[keys + [recall]].merge(
+        reranked, on=keys, how="outer", validate="one_to_one", indicator=True
+    )
+    if not matched._merge.eq("both").all():
+        raise ValueError(f"Reranking and control identities or cohorts differ for {original.corpus.iloc[0]}")
+    pd.testing.assert_series_equal(
+        matched[recall], matched[f"control{cutoff}"], check_names=False, atol=1e-12, rtol=0
+    )
+    if not (matched.recall10.ge(0) & matched.recall50.ge(matched.recall10) & matched.recall50.le(1)).all():
+        raise ValueError("Reranked recall values are missing or invalid")
+    return matched.assign(**{recall: matched[f"recall{cutoff}"]})
+
+
+def corpus_scores(catalog, reranked, corpus, cutoff):
     """Check the published means and verify that the runs scored identical query IDs."""
     (qrels_path,) = (SHARED / "relevance" / corpus).glob("*/qrels.parquet")
     settings = json.loads(qrels_path.with_name("settings.json").read_text())
@@ -101,7 +130,8 @@ def corpus_scores(catalog, corpus, cutoff):
     eligible = pd.MultiIndex.from_frame(judged).sort_values()
     pd.testing.assert_series_equal(judged.groupby("setting_id").size(), expected, check_names=False)
 
-    runs = catalog[catalog.corpus.eq(corpus)].groupby(["baseline", "model"])
+    original = catalog.loc[catalog.corpus.eq(corpus)]
+    runs = original.groupby(["baseline", "model"])
     expected_runs = {("bm25", "")}
     expected_runs.update((baseline, model) for baseline in ("dense", "hybrid") for model in MODELS)
     if set(runs.groups) != expected_runs:
@@ -141,23 +171,33 @@ def corpus_scores(catalog, corpus, cutoff):
         )
     if len(fingerprints) != 1:
         raise ValueError(f"Runs used different chunk corpora for {corpus}")
+    (fingerprint,) = fingerprints
+    matched = matched_reranking(
+        original, reranked.loc[reranked.corpus.eq(corpus)], judged,
+        qrels_path.parent.name, fingerprint, cutoff,
+    )
 
     recall_column = f"recall_at_{cutoff}_percent"
     means = (
-        catalog.loc[catalog.corpus.eq(corpus)]
+        pd.concat([original, matched], ignore_index=True)
         .groupby(["baseline", "setting_id"])[f"Recall@{cutoff}"]
         .mean()
         .mul(100)
         .rename(recall_column)
     )
-    scores = pairs.reset_index().merge(pd.DataFrame({"baseline": list(BASELINES)}), how="cross")
+    scores = pairs.reset_index().merge(pd.DataFrame({"baseline": PLOT_BASELINES}), how="cross")
     scores = scores.join(means, on=["baseline", "setting_id"], validate="one_to_one")
     if not scores[recall_column].notna().equals(scores.eligible_questions.gt(0)):
         raise ValueError(f"Missing or unexpected Recall@{cutoff} values for {corpus}")
     scores.insert(0, "corpus", corpus)
-    scores["models"] = scores.baseline.map(
+    parents = scores.baseline.str.removeprefix("rerank-")
+    scores["models"] = parents.map(
         {"bm25": "", "dense": " | ".join(MODELS), "hybrid": " | ".join(MODELS)}
     )
+    control_means = means.loc[list(BASELINES)]
+    control_index = pd.MultiIndex.from_arrays([parents, scores.setting_id])
+    delta = scores[recall_column] - control_means.reindex(control_index).to_numpy()
+    scores["delta_vs_original_pp"] = delta.where(scores.baseline.ne(parents))
     return scores.sort_values(PAIR_KEYS + ["baseline"])
 
 
@@ -165,11 +205,11 @@ def render(corpus, scores, cutoff):
     languages = sorted(scores.question_language.unique(), key=list(LANGUAGES).index)
     labels = [LANGUAGES[code] for code in languages]
     positions = np.arange(len(labels))
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 6.65), facecolor="white")
-    fig.subplots_adjust(left=0.096, right=0.976, bottom=0.26, top=0.795, wspace=0.13)
+    fig, axes = plt.subplots(2, 3, figsize=(15.5, 11), facecolor="white")
+    fig.subplots_adjust(left=0.096, right=0.976, bottom=0.145, top=0.835, wspace=0.13, hspace=0.48)
     fig.text(
         0.055,
-        0.927,
+        0.951,
         f"{CORPORA[corpus]}  ·  Recall@{cutoff} by language pair",
         fontsize=24,
         fontweight="bold",
@@ -177,13 +217,16 @@ def render(corpus, scores, cutoff):
     )
     fig.text(
         0.055,
-        0.876,
-        "Original questions  ·  November 20 verified benchmark",
+        0.910,
+        "Original questions · November 20 retrieval and November 24 reranking",
         fontsize=12,
         color=MUTED,
     )
 
-    for ax, (baseline, label) in zip(axes, BASELINES.items(), strict=True):
+    fig.text(0.096, 0.879, "Original rankings", fontsize=12, fontweight="bold", color=MUTED)
+    fig.text(0.096, 0.468, "After Qwen3 reranking", fontsize=12, fontweight="bold", color=MUTED)
+    for index, (ax, baseline) in enumerate(zip(axes.flat, PLOT_BASELINES, strict=True)):
+        label = BASELINES[baseline.removeprefix("rerank-")]
         matrix = (
             scores.loc[scores.baseline.eq(baseline)]
             .pivot(index=PAIR_KEYS[0], columns=PAIR_KEYS[1], values=f"recall_at_{cutoff}_percent")
@@ -195,7 +238,7 @@ def render(corpus, scores, cutoff):
         )
         ax.set_title(label, fontsize=15, fontweight="bold", color=INK, pad=10)
         ax.set_xticks(positions, labels, rotation=35, ha="right", rotation_mode="anchor")
-        ax.set_yticks(positions, labels if ax is axes[0] else [""] * len(labels))
+        ax.set_yticks(positions, labels if index % len(BASELINES) == 0 else [""] * len(labels))
         ax.tick_params(axis="both", which="both", length=0, labelsize=10, colors=INK)
         ax.set_xticks(positions - 0.5, minor=True)
         ax.set_yticks(positions - 0.5, minor=True)
@@ -241,11 +284,12 @@ def render(corpus, scores, cutoff):
                 fontweight="bold" if row == col else "normal",
             )
 
-    axes[0].set_ylabel("Question language", labelpad=11, fontsize=11, color=INK)
-    fig.text(0.536, 0.159, "Document language", ha="center", fontsize=11, color=INK)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Question language", labelpad=11, fontsize=11, color=INK)
+    fig.text(0.536, 0.083, "Document language", ha="center", fontsize=11, color=INK)
     bar = fig.colorbar(
         image,
-        cax=fig.add_axes([0.665, 0.154, 0.282, 0.016]),
+        cax=fig.add_axes([0.665, 0.083, 0.282, 0.010]),
         orientation="horizontal",
         ticks=[0, 25, 50, 75, 100],
         format=PercentFormatter(100, decimals=0),
@@ -255,11 +299,12 @@ def render(corpus, scores, cutoff):
     note = f"Outlined diagonal cells show same-language Recall@{cutoff}."
     if scores.eligible_questions.eq(0).any():
         note += " Gray cells with a dash had no eligible questions."
-    fig.text(0.055, 0.087, note, fontsize=10, color=MUTED)
+    fig.text(0.055, 0.043, note, fontsize=10, color=MUTED)
     fig.text(
         0.055,
-        0.048,
-        "Dense and hybrid average BGE-M3, E5 Large Instruct, GTE Multilingual Base, and Qwen3-0.6B.",
+        0.025,
+        "Dense and hybrid average BGE-M3, E5 Large Instruct, GTE Multilingual Base, and Qwen3-0.6B. "
+        "Qwen3-Reranker-0.6B reorders up to 100 candidates.",
         fontsize=10,
         color=MUTED,
     )
@@ -283,8 +328,10 @@ def main():
     catalog[RECALL_10] = pd.to_numeric(catalog[RECALL_10])
     if cutoff == 50:
         catalog = with_recall50(catalog)
+    reranked = pd.read_csv(RERANKED, keep_default_na=False)
+    reranked = reranked.loc[reranked.baseline.eq("rerank-bm25") | reranked.model.isin(MODELS)]
     scores = pd.concat(
-        [corpus_scores(catalog, corpus, cutoff) for corpus in CORPORA], ignore_index=True
+        [corpus_scores(catalog, reranked, corpus, cutoff) for corpus in CORPORA], ignore_index=True
     )
     suffix = "" if cutoff == 10 else f"_recall_at_{cutoff}"
     table = "recall_by_language_pair.csv" if cutoff == 10 else f"recall_by_language_pair_at_{cutoff}.csv"

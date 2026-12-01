@@ -1,304 +1,607 @@
-corpus,setting_id,question_language,document_language,regime,eligible_questions,baseline,recall_at_50_percent,models
-chemistry,chemistry__de__de,de,de,monolingual,229,bm25,85.11644833,
-chemistry,chemistry__de__de,de,de,monolingual,229,dense,85.25291121,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__de,de,de,monolingual,229,hybrid,90.97525473,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__en,de,en,cross_language,151,bm25,4.19426049,
-chemistry,chemistry__de__en,de,en,cross_language,151,dense,69.28807947,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__en,de,en,cross_language,151,hybrid,62.92770419,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__es,de,es,cross_language,0,bm25,,
-chemistry,chemistry__de__es,de,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__es,de,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__fr,de,fr,cross_language,150,bm25,11.33333333,
-chemistry,chemistry__de__fr,de,fr,cross_language,150,dense,75.45833333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__fr,de,fr,cross_language,150,hybrid,73.09722222,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__ja,de,ja,cross_language,0,bm25,,
-chemistry,chemistry__de__ja,de,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__ja,de,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__ru,de,ru,cross_language,0,bm25,,
-chemistry,chemistry__de__ru,de,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__ru,de,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__zh,de,zh,cross_language,0,bm25,,
-chemistry,chemistry__de__zh,de,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__de__zh,de,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__de,en,de,cross_language,0,bm25,,
-chemistry,chemistry__en__de,en,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__de,en,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__en,en,en,monolingual,274,bm25,80.54136253,
-chemistry,chemistry__en__en,en,en,monolingual,274,dense,78.74695864,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__en,en,en,monolingual,274,hybrid,84.90571776,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__es,en,es,cross_language,53,bm25,10.37735849,
-chemistry,chemistry__en__es,en,es,cross_language,53,dense,80.97484277,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__es,en,es,cross_language,53,hybrid,76.88679245,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__fr,en,fr,cross_language,111,bm25,26.65165165,
-chemistry,chemistry__en__fr,en,fr,cross_language,111,dense,75.66441441,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__fr,en,fr,cross_language,111,hybrid,77.96921922,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__ja,en,ja,cross_language,0,bm25,,
-chemistry,chemistry__en__ja,en,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__ja,en,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__ru,en,ru,cross_language,32,bm25,10.10416667,
-chemistry,chemistry__en__ru,en,ru,cross_language,32,dense,83.51562500,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__ru,en,ru,cross_language,32,hybrid,80.65104167,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__zh,en,zh,cross_language,78,bm25,2.99145299,
-chemistry,chemistry__en__zh,en,zh,cross_language,78,dense,55.79594017,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__en__zh,en,zh,cross_language,78,hybrid,50.05341880,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__de,es,de,cross_language,0,bm25,,
-chemistry,chemistry__es__de,es,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__de,es,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__en,es,en,cross_language,126,bm25,11.11111111,
-chemistry,chemistry__es__en,es,en,cross_language,126,dense,78.32010582,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__en,es,en,cross_language,126,hybrid,75.66798942,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__es,es,es,monolingual,261,bm25,93.96551724,
-chemistry,chemistry__es__es,es,es,monolingual,261,dense,92.06577267,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__es,es,es,monolingual,261,hybrid,95.67369093,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__fr,es,fr,cross_language,135,bm25,22.96296296,
-chemistry,chemistry__es__fr,es,fr,cross_language,135,dense,92.03703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__fr,es,fr,cross_language,135,hybrid,91.75925926,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__ja,es,ja,cross_language,0,bm25,,
-chemistry,chemistry__es__ja,es,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__ja,es,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__ru,es,ru,cross_language,0,bm25,,
-chemistry,chemistry__es__ru,es,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__ru,es,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__zh,es,zh,cross_language,0,bm25,,
-chemistry,chemistry__es__zh,es,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__es__zh,es,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__de,fr,de,cross_language,0,bm25,,
-chemistry,chemistry__fr__de,fr,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__de,fr,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__en,fr,en,cross_language,62,bm25,2.15053763,
-chemistry,chemistry__fr__en,fr,en,cross_language,62,dense,65.18817204,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__en,fr,en,cross_language,62,hybrid,62.26478495,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__es,fr,es,cross_language,29,bm25,24.13793103,
-chemistry,chemistry__fr__es,fr,es,cross_language,29,dense,96.12068966,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__es,fr,es,cross_language,29,hybrid,94.82758621,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__fr,fr,fr,monolingual,267,bm25,94.38202247,
-chemistry,chemistry__fr__fr,fr,fr,monolingual,267,dense,92.54057428,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__fr,fr,fr,monolingual,267,hybrid,96.11423221,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__ja,fr,ja,cross_language,0,bm25,,
-chemistry,chemistry__fr__ja,fr,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__ja,fr,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__ru,fr,ru,cross_language,42,bm25,7.14285714,
-chemistry,chemistry__fr__ru,fr,ru,cross_language,42,dense,89.88095238,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__ru,fr,ru,cross_language,42,hybrid,85.11904762,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__zh,fr,zh,cross_language,134,bm25,19.02985075,
-chemistry,chemistry__fr__zh,fr,zh,cross_language,134,dense,77.89179104,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__fr__zh,fr,zh,cross_language,134,hybrid,73.50746269,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__de,ja,de,cross_language,0,bm25,,
-chemistry,chemistry__ja__de,ja,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__de,ja,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__en,ja,en,cross_language,121,bm25,17.56198347,
-chemistry,chemistry__ja__en,ja,en,cross_language,121,dense,73.05440771,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__en,ja,en,cross_language,121,hybrid,74.53512397,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__es,ja,es,cross_language,0,bm25,,
-chemistry,chemistry__ja__es,ja,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__es,ja,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__fr,ja,fr,cross_language,186,bm25,13.93369176,
-chemistry,chemistry__ja__fr,ja,fr,cross_language,186,dense,67.26030466,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__fr,ja,fr,cross_language,186,hybrid,66.27464158,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__ja,ja,ja,monolingual,252,bm25,86.90476190,
-chemistry,chemistry__ja__ja,ja,ja,monolingual,252,dense,90.34391534,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__ja,ja,ja,monolingual,252,hybrid,92.11309524,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__ru,ja,ru,cross_language,0,bm25,,
-chemistry,chemistry__ja__ru,ja,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__ru,ja,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__zh,ja,zh,cross_language,0,bm25,,
-chemistry,chemistry__ja__zh,ja,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ja__zh,ja,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__de,ru,de,cross_language,0,bm25,,
-chemistry,chemistry__ru__de,ru,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__de,ru,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__en,ru,en,cross_language,128,bm25,12.50000000,
-chemistry,chemistry__ru__en,ru,en,cross_language,128,dense,72.15587798,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__en,ru,en,cross_language,128,hybrid,70.00744048,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__es,ru,es,cross_language,0,bm25,,
-chemistry,chemistry__ru__es,ru,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__es,ru,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__fr,ru,fr,cross_language,91,bm25,12.45421245,
-chemistry,chemistry__ru__fr,ru,fr,cross_language,91,dense,81.86813187,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__fr,ru,fr,cross_language,91,hybrid,79.39560440,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__ja,ru,ja,cross_language,0,bm25,,
-chemistry,chemistry__ru__ja,ru,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__ja,ru,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__ru,ru,ru,monolingual,219,bm25,93.97695151,
-chemistry,chemistry__ru__ru,ru,ru,monolingual,219,dense,93.54751033,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__ru,ru,ru,monolingual,219,hybrid,95.59279191,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__zh,ru,zh,cross_language,0,bm25,,
-chemistry,chemistry__ru__zh,ru,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__ru__zh,ru,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__de,zh,de,cross_language,0,bm25,,
-chemistry,chemistry__zh__de,zh,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__de,zh,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__en,zh,en,cross_language,102,bm25,13.39869281,
-chemistry,chemistry__zh__en,zh,en,cross_language,102,dense,53.28839869,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__en,zh,en,cross_language,102,hybrid,53.04330065,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__es,zh,es,cross_language,0,bm25,,
-chemistry,chemistry__zh__es,zh,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__es,zh,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__fr,zh,fr,cross_language,171,bm25,14.32748538,
-chemistry,chemistry__zh__fr,zh,fr,cross_language,171,dense,73.97660819,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__fr,zh,fr,cross_language,171,hybrid,76.24269006,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__ja,zh,ja,cross_language,0,bm25,,
-chemistry,chemistry__zh__ja,zh,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__ja,zh,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__ru,zh,ru,cross_language,0,bm25,,
-chemistry,chemistry__zh__ru,zh,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__ru,zh,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__zh,zh,zh,monolingual,273,bm25,85.59218559,
-chemistry,chemistry__zh__zh,zh,zh,monolingual,273,dense,87.59920635,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-chemistry,chemistry__zh__zh,zh,zh,monolingual,273,hybrid,89.17887668,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__de,de,de,monolingual,449,bm25,92.09354120,
-eurlex,eurlex__de__de,de,de,monolingual,449,dense,88.27951002,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__de,de,de,monolingual,449,hybrid,96.21380846,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__en,de,en,cross_language,449,bm25,2.67260579,
-eurlex,eurlex__de__en,de,en,cross_language,449,dense,78.22011878,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__en,de,en,cross_language,449,hybrid,71.49220490,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__es,de,es,cross_language,449,bm25,0.22271715,
-eurlex,eurlex__de__es,de,es,cross_language,449,dense,72.59651076,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__es,de,es,cross_language,449,hybrid,66.29547142,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__fr,de,fr,cross_language,449,bm25,1.33630290,
-eurlex,eurlex__de__fr,de,fr,cross_language,449,dense,71.29732739,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__de__fr,de,fr,cross_language,449,hybrid,65.01948775,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__de,en,de,cross_language,453,bm25,1.54525386,
-eurlex,eurlex__en__de,en,de,cross_language,453,dense,80.04966887,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__de,en,de,cross_language,453,hybrid,72.68211921,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__en,en,en,monolingual,453,bm25,96.06328182,
-eurlex,eurlex__en__en,en,en,monolingual,453,dense,93.65342163,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__en,en,en,monolingual,453,hybrid,97.71891096,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__es,en,es,cross_language,453,bm25,0.22075055,
-eurlex,eurlex__en__es,en,es,cross_language,453,dense,82.19278882,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__es,en,es,cross_language,453,hybrid,77.06953642,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__fr,en,fr,cross_language,453,bm25,0.66225166,
-eurlex,eurlex__en__fr,en,fr,cross_language,453,dense,82.11920530,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__en__fr,en,fr,cross_language,453,hybrid,76.15894040,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__de,es,de,cross_language,471,bm25,1.16772824,
-eurlex,eurlex__es__de,es,de,cross_language,471,dense,71.95682944,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__de,es,de,cross_language,471,hybrid,64.88853503,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__en,es,en,cross_language,471,bm25,0.42462845,
-eurlex,eurlex__es__en,es,en,cross_language,471,dense,80.10438783,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__en,es,en,cross_language,471,hybrid,73.95612173,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__es,es,es,monolingual,471,bm25,91.25973107,
-eurlex,eurlex__es__es,es,es,monolingual,471,dense,87.63269639,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__es,es,es,monolingual,471,hybrid,94.22328379,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__fr,es,fr,cross_language,471,bm25,4.14012739,
-eurlex,eurlex__es__fr,es,fr,cross_language,471,dense,78.09182590,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__es__fr,es,fr,cross_language,471,hybrid,71.78432413,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__de,fr,de,cross_language,453,bm25,0.22075055,
-eurlex,eurlex__fr__de,fr,de,cross_language,453,dense,74.11699779,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__de,fr,de,cross_language,453,hybrid,65.97682119,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__en,fr,en,cross_language,453,bm25,0.44150110,
-eurlex,eurlex__fr__en,fr,en,cross_language,453,dense,83.33333333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__en,fr,en,cross_language,453,hybrid,76.65562914,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__es,fr,es,cross_language,453,bm25,0.88300221,
-eurlex,eurlex__fr__es,fr,es,cross_language,453,dense,79.49779249,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__es,fr,es,cross_language,453,hybrid,72.95805740,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__fr,fr,fr,monolingual,453,bm25,92.93598234,
-eurlex,eurlex__fr__fr,fr,fr,monolingual,453,dense,88.30022075,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-eurlex,eurlex__fr__fr,fr,fr,monolingual,453,hybrid,94.97792494,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__ar,ar,ar,monolingual,292,bm25,86.81506849,
-un,un__ar__ar,ar,ar,monolingual,292,dense,67.93664384,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__ar,ar,ar,monolingual,292,hybrid,88.57020548,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__en,ar,en,cross_language,292,bm25,2.05479452,
-un,un__ar__en,ar,en,cross_language,292,dense,59.13527397,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__en,ar,en,cross_language,292,hybrid,58.19349315,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__es,ar,es,cross_language,292,bm25,2.05479452,
-un,un__ar__es,ar,es,cross_language,292,dense,52.70405251,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__es,ar,es,cross_language,292,hybrid,51.84788813,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__fr,ar,fr,cross_language,292,bm25,1.02739726,
-un,un__ar__fr,ar,fr,cross_language,292,dense,51.42045455,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__fr,ar,fr,cross_language,292,hybrid,50.07627646,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__ru,ar,ru,cross_language,292,bm25,2.05479452,
-un,un__ar__ru,ar,ru,cross_language,292,dense,51.71328006,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__ru,ar,ru,cross_language,292,hybrid,50.89992390,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__zh,ar,zh,cross_language,292,bm25,2.05479452,
-un,un__ar__zh,ar,zh,cross_language,292,dense,48.70505137,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ar__zh,ar,zh,cross_language,292,hybrid,48.36258562,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__ar,en,ar,cross_language,292,bm25,0.00000000,
-un,un__en__ar,en,ar,cross_language,292,dense,50.47945205,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__ar,en,ar,cross_language,292,hybrid,42.38013699,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__en,en,en,monolingual,292,bm25,86.81506849,
-un,un__en__en,en,en,monolingual,292,dense,80.17979452,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__en,en,en,monolingual,292,hybrid,90.19691781,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__es,en,es,cross_language,292,bm25,0.68493151,
-un,un__en__es,en,es,cross_language,292,dense,69.58333333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__es,en,es,cross_language,292,hybrid,60.10559361,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__fr,en,fr,cross_language,292,bm25,2.05479452,
-un,un__en__fr,en,fr,cross_language,292,dense,66.19068004,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__fr,en,fr,cross_language,292,hybrid,58.03265656,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__ru,en,ru,cross_language,292,bm25,0.00000000,
-un,un__en__ru,en,ru,cross_language,292,dense,59.37928082,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__ru,en,ru,cross_language,292,hybrid,49.89868721,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__zh,en,zh,cross_language,292,bm25,0.00000000,
-un,un__en__zh,en,zh,cross_language,292,dense,60.96461187,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__en__zh,en,zh,cross_language,292,hybrid,51.97488584,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__ar,es,ar,cross_language,270,bm25,0.00000000,
-un,un__es__ar,es,ar,cross_language,270,dense,45.71164021,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__ar,es,ar,cross_language,270,hybrid,38.53703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__en,es,en,cross_language,270,bm25,2.59259259,
-un,un__es__en,es,en,cross_language,270,dense,69.37037037,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__en,es,en,cross_language,270,hybrid,61.98765432,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__es,es,es,monolingual,270,bm25,84.44444444,
-un,un__es__es,es,es,monolingual,270,dense,70.78703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__es,es,es,monolingual,270,hybrid,85.09259259,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__fr,es,fr,cross_language,270,bm25,3.70370370,
-un,un__es__fr,es,fr,cross_language,270,dense,64.85890653,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__fr,es,fr,cross_language,270,hybrid,56.69863316,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__ru,es,ru,cross_language,270,bm25,0.00000000,
-un,un__es__ru,es,ru,cross_language,270,dense,52.95216049,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__ru,es,ru,cross_language,270,hybrid,43.63811728,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__zh,es,zh,cross_language,270,bm25,0.00000000,
-un,un__es__zh,es,zh,cross_language,270,dense,49.92283951,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__es__zh,es,zh,cross_language,270,hybrid,39.81790123,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__ar,fr,ar,cross_language,279,bm25,0.35842294,
-un,un__fr__ar,fr,ar,cross_language,279,dense,50.23681516,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__ar,fr,ar,cross_language,279,hybrid,41.61973033,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__en,fr,en,cross_language,279,bm25,5.61529271,
-un,un__fr__en,fr,en,cross_language,279,dense,70.75866189,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__en,fr,en,cross_language,279,hybrid,63.63500597,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__es,fr,es,cross_language,279,bm25,3.40501792,
-un,un__fr__es,fr,es,cross_language,279,dense,66.10414178,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__es,fr,es,cross_language,279,hybrid,58.23626045,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__fr,fr,fr,monolingual,279,bm25,80.82437276,
-un,un__fr__fr,fr,fr,monolingual,279,dense,71.59498208,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__fr,fr,fr,monolingual,279,hybrid,85.34946237,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__ru,fr,ru,cross_language,279,bm25,0.53763441,
-un,un__fr__ru,fr,ru,cross_language,279,dense,55.38381123,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__ru,fr,ru,cross_language,279,hybrid,44.85887097,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__zh,fr,zh,cross_language,279,bm25,0.17921147,
-un,un__fr__zh,fr,zh,cross_language,279,dense,51.07526882,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__fr__zh,fr,zh,cross_language,279,hybrid,42.29390681,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__ar,ru,ar,cross_language,272,bm25,3.49264706,
-un,un__ru__ar,ru,ar,cross_language,272,dense,44.93259804,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__ar,ru,ar,cross_language,272,hybrid,42.49693627,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__en,ru,en,cross_language,272,bm25,2.75735294,
-un,un__ru__en,ru,en,cross_language,272,dense,63.28030170,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__en,ru,en,cross_language,272,hybrid,59.19241655,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__es,ru,es,cross_language,272,bm25,2.38970588,
-un,un__ru__es,ru,es,cross_language,272,dense,55.33629361,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__es,ru,es,cross_language,272,hybrid,51.67426630,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__fr,ru,fr,cross_language,272,bm25,2.57352941,
-un,un__ru__fr,ru,fr,cross_language,272,dense,56.42944678,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__fr,ru,fr,cross_language,272,hybrid,52.73897059,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__ru,ru,ru,monolingual,272,bm25,83.45588235,
-un,un__ru__ru,ru,ru,monolingual,272,dense,68.29044118,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__ru,ru,ru,monolingual,272,hybrid,88.28125000,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__zh,ru,zh,cross_language,272,bm25,2.94117647,
-un,un__ru__zh,ru,zh,cross_language,272,dense,54.96381886,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__ru__zh,ru,zh,cross_language,272,hybrid,51.98981676,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__ar,zh,ar,cross_language,293,bm25,3.07167235,
-un,un__zh__ar,zh,ar,cross_language,293,dense,44.43767268,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__ar,zh,ar,cross_language,293,hybrid,42.61742240,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__en,zh,en,cross_language,293,bm25,3.41296928,
-un,un__zh__en,zh,en,cross_language,293,dense,63.32124573,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__en,zh,en,cross_language,293,hybrid,60.43088737,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__es,zh,es,cross_language,293,bm25,3.24232082,
-un,un__zh__es,zh,es,cross_language,293,dense,53.70035681,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__es,zh,es,cross_language,293,hybrid,50.62946013,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__fr,zh,fr,cross_language,293,bm25,3.07167235,
-un,un__zh__fr,zh,fr,cross_language,293,dense,49.08276451,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__fr,zh,fr,cross_language,293,hybrid,46.71217292,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__ru,zh,ru,cross_language,293,bm25,3.41296928,
-un,un__zh__ru,zh,ru,cross_language,293,dense,49.94311718,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__ru,zh,ru,cross_language,293,hybrid,48.97610922,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__zh,zh,zh,monolingual,293,bm25,81.56996587,
-un,un__zh__zh,zh,zh,monolingual,293,dense,75.98122867,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
-un,un__zh__zh,zh,zh,monolingual,293,hybrid,87.07337884,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B
+corpus,setting_id,question_language,document_language,regime,eligible_questions,baseline,recall_at_50_percent,models,delta_vs_original_pp
+chemistry,chemistry__de__de,de,de,monolingual,229,bm25,85.11644833,,
+chemistry,chemistry__de__de,de,de,monolingual,229,dense,85.25291121,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__de,de,de,monolingual,229,hybrid,90.97525473,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__de,de,de,monolingual,229,rerank-bm25,86.13537118,,1.01892285
+chemistry,chemistry__de__de,de,de,monolingual,229,rerank-dense,87.30895197,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.05604076
+chemistry,chemistry__de__de,de,de,monolingual,229,rerank-hybrid,92.26710335,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.29184862
+chemistry,chemistry__de__en,de,en,cross_language,151,bm25,4.19426049,,
+chemistry,chemistry__de__en,de,en,cross_language,151,dense,69.28807947,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__en,de,en,cross_language,151,hybrid,62.92770419,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__en,de,en,cross_language,151,rerank-bm25,10.15452539,,5.96026490
+chemistry,chemistry__de__en,de,en,cross_language,151,rerank-dense,73.28090508,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.99282561
+chemistry,chemistry__de__en,de,en,cross_language,151,rerank-hybrid,70.10209713,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.17439294
+chemistry,chemistry__de__es,de,es,cross_language,0,bm25,,,
+chemistry,chemistry__de__es,de,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__es,de,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__es,de,es,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__de__es,de,es,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__es,de,es,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__fr,de,fr,cross_language,150,bm25,11.33333333,,
+chemistry,chemistry__de__fr,de,fr,cross_language,150,dense,75.45833333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__fr,de,fr,cross_language,150,hybrid,73.09722222,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__fr,de,fr,cross_language,150,rerank-bm25,16.66666667,,5.33333333
+chemistry,chemistry__de__fr,de,fr,cross_language,150,rerank-dense,81.26388889,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.80555556
+chemistry,chemistry__de__fr,de,fr,cross_language,150,rerank-hybrid,79.23611111,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.13888889
+chemistry,chemistry__de__ja,de,ja,cross_language,0,bm25,,,
+chemistry,chemistry__de__ja,de,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ja,de,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ja,de,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__de__ja,de,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ja,de,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,bm25,,,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__ru,de,ru,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,bm25,,,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__de__zh,de,zh,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__de,en,de,cross_language,0,bm25,,,
+chemistry,chemistry__en__de,en,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__de,en,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__de,en,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__en__de,en,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__de,en,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__en,en,en,monolingual,274,bm25,80.54136253,,
+chemistry,chemistry__en__en,en,en,monolingual,274,dense,78.74695864,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__en,en,en,monolingual,274,hybrid,84.90571776,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__en,en,en,monolingual,274,rerank-bm25,83.76520681,,3.22384428
+chemistry,chemistry__en__en,en,en,monolingual,274,rerank-dense,81.49939173,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.75243309
+chemistry,chemistry__en__en,en,en,monolingual,274,rerank-hybrid,86.57086375,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.66514599
+chemistry,chemistry__en__es,en,es,cross_language,53,bm25,10.37735849,,
+chemistry,chemistry__en__es,en,es,cross_language,53,dense,80.97484277,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__es,en,es,cross_language,53,hybrid,76.88679245,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__es,en,es,cross_language,53,rerank-bm25,14.77987421,,4.40251572
+chemistry,chemistry__en__es,en,es,cross_language,53,rerank-dense,83.01886792,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.04402516
+chemistry,chemistry__en__es,en,es,cross_language,53,rerank-hybrid,82.38993711,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.50314465
+chemistry,chemistry__en__fr,en,fr,cross_language,111,bm25,26.65165165,,
+chemistry,chemistry__en__fr,en,fr,cross_language,111,dense,75.66441441,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__fr,en,fr,cross_language,111,hybrid,77.96921922,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__fr,en,fr,cross_language,111,rerank-bm25,41.92192192,,15.27027027
+chemistry,chemistry__en__fr,en,fr,cross_language,111,rerank-dense,79.96996997,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.30555556
+chemistry,chemistry__en__fr,en,fr,cross_language,111,rerank-hybrid,82.68768769,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.71846847
+chemistry,chemistry__en__ja,en,ja,cross_language,0,bm25,,,
+chemistry,chemistry__en__ja,en,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ja,en,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ja,en,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__en__ja,en,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ja,en,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ru,en,ru,cross_language,32,bm25,10.10416667,,
+chemistry,chemistry__en__ru,en,ru,cross_language,32,dense,83.51562500,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ru,en,ru,cross_language,32,hybrid,80.65104167,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__ru,en,ru,cross_language,32,rerank-bm25,13.85416667,,3.75000000
+chemistry,chemistry__en__ru,en,ru,cross_language,32,rerank-dense,84.68750000,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.17187500
+chemistry,chemistry__en__ru,en,ru,cross_language,32,rerank-hybrid,83.90625000,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.25520833
+chemistry,chemistry__en__zh,en,zh,cross_language,78,bm25,2.99145299,,
+chemistry,chemistry__en__zh,en,zh,cross_language,78,dense,55.79594017,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__zh,en,zh,cross_language,78,hybrid,50.05341880,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__en__zh,en,zh,cross_language,78,rerank-bm25,5.98290598,,2.99145299
+chemistry,chemistry__en__zh,en,zh,cross_language,78,rerank-dense,60.97756410,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.18162393
+chemistry,chemistry__en__zh,en,zh,cross_language,78,rerank-hybrid,56.11645299,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.06303419
+chemistry,chemistry__es__de,es,de,cross_language,0,bm25,,,
+chemistry,chemistry__es__de,es,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__de,es,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__de,es,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__es__de,es,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__de,es,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__en,es,en,cross_language,126,bm25,11.11111111,,
+chemistry,chemistry__es__en,es,en,cross_language,126,dense,78.32010582,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__en,es,en,cross_language,126,hybrid,75.66798942,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__en,es,en,cross_language,126,rerank-bm25,17.72486772,,6.61375661
+chemistry,chemistry__es__en,es,en,cross_language,126,rerank-dense,81.85846561,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.53835979
+chemistry,chemistry__es__en,es,en,cross_language,126,rerank-hybrid,79.17989418,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.51190476
+chemistry,chemistry__es__es,es,es,monolingual,261,bm25,93.96551724,,
+chemistry,chemistry__es__es,es,es,monolingual,261,dense,92.06577267,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__es,es,es,monolingual,261,hybrid,95.67369093,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__es,es,es,monolingual,261,rerank-bm25,94.09323116,,0.12771392
+chemistry,chemistry__es__es,es,es,monolingual,261,rerank-dense,93.85376756,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.78799489
+chemistry,chemistry__es__es,es,es,monolingual,261,rerank-hybrid,96.56768838,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.89399745
+chemistry,chemistry__es__fr,es,fr,cross_language,135,bm25,22.96296296,,
+chemistry,chemistry__es__fr,es,fr,cross_language,135,dense,92.03703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__fr,es,fr,cross_language,135,hybrid,91.75925926,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__fr,es,fr,cross_language,135,rerank-bm25,28.88888889,,5.92592593
+chemistry,chemistry__es__fr,es,fr,cross_language,135,rerank-dense,93.88888889,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.85185185
+chemistry,chemistry__es__fr,es,fr,cross_language,135,rerank-hybrid,94.25925926,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.50000000
+chemistry,chemistry__es__ja,es,ja,cross_language,0,bm25,,,
+chemistry,chemistry__es__ja,es,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ja,es,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ja,es,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__es__ja,es,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ja,es,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,bm25,,,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__ru,es,ru,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,bm25,,,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__es__zh,es,zh,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,bm25,,,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__de,fr,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__en,fr,en,cross_language,62,bm25,2.15053763,,
+chemistry,chemistry__fr__en,fr,en,cross_language,62,dense,65.18817204,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__en,fr,en,cross_language,62,hybrid,62.26478495,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__en,fr,en,cross_language,62,rerank-bm25,13.44086022,,11.29032258
+chemistry,chemistry__fr__en,fr,en,cross_language,62,rerank-dense,70.69892473,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.51075269
+chemistry,chemistry__fr__en,fr,en,cross_language,62,rerank-hybrid,68.21236559,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.94758065
+chemistry,chemistry__fr__es,fr,es,cross_language,29,bm25,24.13793103,,
+chemistry,chemistry__fr__es,fr,es,cross_language,29,dense,96.12068966,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__es,fr,es,cross_language,29,hybrid,94.82758621,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__es,fr,es,cross_language,29,rerank-bm25,31.03448276,,6.89655172
+chemistry,chemistry__fr__es,fr,es,cross_language,29,rerank-dense,96.98275862,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.86206897
+chemistry,chemistry__fr__es,fr,es,cross_language,29,rerank-hybrid,96.12068966,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.29310345
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,bm25,94.38202247,,
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,dense,92.54057428,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,hybrid,96.11423221,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,rerank-bm25,94.50686642,,0.12484395
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,rerank-dense,94.04650437,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.50593009
+chemistry,chemistry__fr__fr,fr,fr,monolingual,267,rerank-hybrid,96.27028714,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.15605493
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,bm25,,,
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ja,fr,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,bm25,7.14285714,,
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,dense,89.88095238,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,hybrid,85.11904762,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,rerank-bm25,9.52380952,,2.38095238
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,rerank-dense,92.85714286,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.97619048
+chemistry,chemistry__fr__ru,fr,ru,cross_language,42,rerank-hybrid,90.47619048,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.35714286
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,bm25,19.02985075,,
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,dense,77.89179104,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,hybrid,73.50746269,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,rerank-bm25,20.89552239,,1.86567164
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,rerank-dense,85.07462687,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.18283582
+chemistry,chemistry__fr__zh,fr,zh,cross_language,134,rerank-hybrid,80.50373134,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.99626866
+chemistry,chemistry__ja__de,ja,de,cross_language,0,bm25,,,
+chemistry,chemistry__ja__de,ja,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__de,ja,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__de,ja,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ja__de,ja,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__de,ja,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__en,ja,en,cross_language,121,bm25,17.56198347,,
+chemistry,chemistry__ja__en,ja,en,cross_language,121,dense,73.05440771,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__en,ja,en,cross_language,121,hybrid,74.53512397,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__en,ja,en,cross_language,121,rerank-bm25,20.45454545,,2.89256198
+chemistry,chemistry__ja__en,ja,en,cross_language,121,rerank-dense,77.41046832,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.35606061
+chemistry,chemistry__ja__en,ja,en,cross_language,121,rerank-hybrid,78.27134986,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.73622590
+chemistry,chemistry__ja__es,ja,es,cross_language,0,bm25,,,
+chemistry,chemistry__ja__es,ja,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__es,ja,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__es,ja,es,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ja__es,ja,es,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__es,ja,es,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,bm25,13.93369176,,
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,dense,67.26030466,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,hybrid,66.27464158,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,rerank-bm25,16.53225806,,2.59856631
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,rerank-dense,73.23028674,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.96998208
+chemistry,chemistry__ja__fr,ja,fr,cross_language,186,rerank-hybrid,72.24462366,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.96998208
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,bm25,86.90476190,,
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,dense,90.34391534,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,hybrid,92.11309524,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,rerank-bm25,89.61640212,,2.71164021
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,rerank-dense,92.12962963,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.78571429
+chemistry,chemistry__ja__ja,ja,ja,monolingual,252,rerank-hybrid,94.19642857,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.08333333
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,bm25,,,
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__ru,ja,ru,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,bm25,,,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ja__zh,ja,zh,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,bm25,,,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__de,ru,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__en,ru,en,cross_language,128,bm25,12.50000000,,
+chemistry,chemistry__ru__en,ru,en,cross_language,128,dense,72.15587798,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__en,ru,en,cross_language,128,hybrid,70.00744048,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__en,ru,en,cross_language,128,rerank-bm25,14.06250000,,1.56250000
+chemistry,chemistry__ru__en,ru,en,cross_language,128,rerank-dense,76.87825521,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.72237723
+chemistry,chemistry__ru__en,ru,en,cross_language,128,rerank-hybrid,75.37388393,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.36644345
+chemistry,chemistry__ru__es,ru,es,cross_language,0,bm25,,,
+chemistry,chemistry__ru__es,ru,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__es,ru,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__es,ru,es,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ru__es,ru,es,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__es,ru,es,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,bm25,12.45421245,,
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,dense,81.86813187,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,hybrid,79.39560440,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,rerank-bm25,14.10256410,,1.64835165
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,rerank-dense,85.85164835,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.98351648
+chemistry,chemistry__ru__fr,ru,fr,cross_language,91,rerank-hybrid,85.30219780,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.90659341
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,bm25,,,
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ja,ru,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,bm25,93.97695151,,
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,dense,93.54751033,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,hybrid,95.59279191,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,rerank-bm25,94.43357252,,0.45662100
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,rerank-dense,94.03267015,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.48515982
+chemistry,chemistry__ru__ru,ru,ru,monolingual,219,rerank-hybrid,96.33480104,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.74200913
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,bm25,,,
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__ru__zh,ru,zh,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,bm25,,,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__de,zh,de,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__en,zh,en,cross_language,102,bm25,13.39869281,,
+chemistry,chemistry__zh__en,zh,en,cross_language,102,dense,53.28839869,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__en,zh,en,cross_language,102,hybrid,53.04330065,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__en,zh,en,cross_language,102,rerank-bm25,15.11437908,,1.71568627
+chemistry,chemistry__zh__en,zh,en,cross_language,102,rerank-dense,57.25081699,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.96241830
+chemistry,chemistry__zh__en,zh,en,cross_language,102,rerank-hybrid,57.57761438,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.53431373
+chemistry,chemistry__zh__es,zh,es,cross_language,0,bm25,,,
+chemistry,chemistry__zh__es,zh,es,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__es,zh,es,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__es,zh,es,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__zh__es,zh,es,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__es,zh,es,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,bm25,14.32748538,,
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,dense,73.97660819,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,hybrid,76.24269006,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,rerank-bm25,14.32748538,,0.00000000
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,rerank-dense,81.11598441,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.13937622
+chemistry,chemistry__zh__fr,zh,fr,cross_language,171,rerank-hybrid,82.65107212,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.40838207
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,bm25,,,
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ja,zh,ja,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,bm25,,,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,rerank-bm25,,,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,rerank-dense,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__ru,zh,ru,cross_language,0,rerank-hybrid,,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,bm25,85.59218559,,
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,dense,87.59920635,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,hybrid,89.17887668,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,rerank-bm25,86.87423687,,1.28205128
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,rerank-dense,89.51465201,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.91544567
+chemistry,chemistry__zh__zh,zh,zh,monolingual,273,rerank-hybrid,90.33882784,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.15995116
+eurlex,eurlex__de__de,de,de,monolingual,449,bm25,92.09354120,,
+eurlex,eurlex__de__de,de,de,monolingual,449,dense,88.27951002,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__de,de,de,monolingual,449,hybrid,96.21380846,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__de,de,de,monolingual,449,rerank-bm25,93.98663697,,1.89309577
+eurlex,eurlex__de__de,de,de,monolingual,449,rerank-dense,91.96362287,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.68411284
+eurlex,eurlex__de__de,de,de,monolingual,449,rerank-hybrid,97.04899777,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.83518931
+eurlex,eurlex__de__en,de,en,cross_language,449,bm25,2.67260579,,
+eurlex,eurlex__de__en,de,en,cross_language,449,dense,78.22011878,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__en,de,en,cross_language,449,hybrid,71.49220490,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__en,de,en,cross_language,449,rerank-bm25,3.78619154,,1.11358575
+eurlex,eurlex__de__en,de,en,cross_language,449,rerank-dense,84.14068300,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.92056422
+eurlex,eurlex__de__en,de,en,cross_language,449,rerank-hybrid,78.44283593,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.95063103
+eurlex,eurlex__de__es,de,es,cross_language,449,bm25,0.22271715,,
+eurlex,eurlex__de__es,de,es,cross_language,449,dense,72.59651076,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__es,de,es,cross_language,449,hybrid,66.29547142,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__es,de,es,cross_language,449,rerank-bm25,1.33630290,,1.11358575
+eurlex,eurlex__de__es,de,es,cross_language,449,rerank-dense,78.11340015,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.51688938
+eurlex,eurlex__de__es,de,es,cross_language,449,rerank-hybrid,72.76354863,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.46807721
+eurlex,eurlex__de__fr,de,fr,cross_language,449,bm25,1.33630290,,
+eurlex,eurlex__de__fr,de,fr,cross_language,449,dense,71.29732739,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__fr,de,fr,cross_language,449,hybrid,65.01948775,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__de__fr,de,fr,cross_language,449,rerank-bm25,2.22717149,,0.89086860
+eurlex,eurlex__de__fr,de,fr,cross_language,449,rerank-dense,77.92316258,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.62583519
+eurlex,eurlex__de__fr,de,fr,cross_language,449,rerank-hybrid,71.52004454,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.50055679
+eurlex,eurlex__en__de,en,de,cross_language,453,bm25,1.54525386,,
+eurlex,eurlex__en__de,en,de,cross_language,453,dense,80.04966887,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__de,en,de,cross_language,453,hybrid,72.68211921,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__de,en,de,cross_language,453,rerank-bm25,2.64900662,,1.10375276
+eurlex,eurlex__en__de,en,de,cross_language,453,rerank-dense,84.51986755,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.47019868
+eurlex,eurlex__en__de,en,de,cross_language,453,rerank-hybrid,79.91169978,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.22958057
+eurlex,eurlex__en__en,en,en,monolingual,453,bm25,96.06328182,,
+eurlex,eurlex__en__en,en,en,monolingual,453,dense,93.65342163,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__en,en,en,monolingual,453,hybrid,97.71891096,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__en,en,en,monolingual,453,rerank-bm25,96.72553348,,0.66225166
+eurlex,eurlex__en__en,en,en,monolingual,453,rerank-dense,96.19205298,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.53863135
+eurlex,eurlex__en__en,en,en,monolingual,453,rerank-hybrid,98.28918322,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,0.57027226
+eurlex,eurlex__en__es,en,es,cross_language,453,bm25,0.22075055,,
+eurlex,eurlex__en__es,en,es,cross_language,453,dense,82.19278882,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__es,en,es,cross_language,453,hybrid,77.06953642,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__es,en,es,cross_language,453,rerank-bm25,0.22075055,,0.00000000
+eurlex,eurlex__en__es,en,es,cross_language,453,rerank-dense,86.81935247,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.62656365
+eurlex,eurlex__en__es,en,es,cross_language,453,rerank-hybrid,82.11000736,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.04047093
+eurlex,eurlex__en__fr,en,fr,cross_language,453,bm25,0.66225166,,
+eurlex,eurlex__en__fr,en,fr,cross_language,453,dense,82.11920530,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__fr,en,fr,cross_language,453,hybrid,76.15894040,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__en__fr,en,fr,cross_language,453,rerank-bm25,1.98675497,,1.32450331
+eurlex,eurlex__en__fr,en,fr,cross_language,453,rerank-dense,87.14128035,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.02207506
+eurlex,eurlex__en__fr,en,fr,cross_language,453,rerank-hybrid,82.17439294,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.01545254
+eurlex,eurlex__es__de,es,de,cross_language,471,bm25,1.16772824,,
+eurlex,eurlex__es__de,es,de,cross_language,471,dense,71.95682944,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__de,es,de,cross_language,471,hybrid,64.88853503,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__de,es,de,cross_language,471,rerank-bm25,1.16772824,,0.00000000
+eurlex,eurlex__es__de,es,de,cross_language,471,rerank-dense,78.00778485,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.05095541
+eurlex,eurlex__es__de,es,de,cross_language,471,rerank-hybrid,71.90375088,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.01521585
+eurlex,eurlex__es__en,es,en,cross_language,471,bm25,0.42462845,,
+eurlex,eurlex__es__en,es,en,cross_language,471,dense,80.10438783,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__en,es,en,cross_language,471,hybrid,73.95612173,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__en,es,en,cross_language,471,rerank-bm25,1.06157113,,0.63694268
+eurlex,eurlex__es__en,es,en,cross_language,471,rerank-dense,84.76645435,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.66206653
+eurlex,eurlex__es__en,es,en,cross_language,471,rerank-hybrid,80.10438783,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.14826610
+eurlex,eurlex__es__es,es,es,monolingual,471,bm25,91.25973107,,
+eurlex,eurlex__es__es,es,es,monolingual,471,dense,87.63269639,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__es,es,es,monolingual,471,hybrid,94.22328379,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__es,es,es,monolingual,471,rerank-bm25,92.42745931,,1.16772824
+eurlex,eurlex__es__es,es,es,monolingual,471,rerank-dense,91.17126681,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.53857042
+eurlex,eurlex__es__es,es,es,monolingual,471,rerank-hybrid,95.60332626,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.38004246
+eurlex,eurlex__es__fr,es,fr,cross_language,471,bm25,4.14012739,,
+eurlex,eurlex__es__fr,es,fr,cross_language,471,dense,78.09182590,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__fr,es,fr,cross_language,471,hybrid,71.78432413,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__es__fr,es,fr,cross_language,471,rerank-bm25,5.83864119,,1.69851380
+eurlex,eurlex__es__fr,es,fr,cross_language,471,rerank-dense,83.56776362,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.47593772
+eurlex,eurlex__es__fr,es,fr,cross_language,471,rerank-hybrid,78.02105449,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.23673036
+eurlex,eurlex__fr__de,fr,de,cross_language,453,bm25,0.22075055,,
+eurlex,eurlex__fr__de,fr,de,cross_language,453,dense,74.11699779,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__de,fr,de,cross_language,453,hybrid,65.97682119,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__de,fr,de,cross_language,453,rerank-bm25,0.44150110,,0.22075055
+eurlex,eurlex__fr__de,fr,de,cross_language,453,rerank-dense,79.63576159,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.51876380
+eurlex,eurlex__fr__de,fr,de,cross_language,453,rerank-hybrid,74.17218543,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.19536424
+eurlex,eurlex__fr__en,fr,en,cross_language,453,bm25,0.44150110,,
+eurlex,eurlex__fr__en,fr,en,cross_language,453,dense,83.33333333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__en,fr,en,cross_language,453,hybrid,76.65562914,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__en,fr,en,cross_language,453,rerank-bm25,1.21412804,,0.77262693
+eurlex,eurlex__fr__en,fr,en,cross_language,453,rerank-dense,86.50662252,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.17328918
+eurlex,eurlex__fr__en,fr,en,cross_language,453,rerank-hybrid,83.22295806,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.56732892
+eurlex,eurlex__fr__es,fr,es,cross_language,453,bm25,0.88300221,,
+eurlex,eurlex__fr__es,fr,es,cross_language,453,dense,79.49779249,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__es,fr,es,cross_language,453,hybrid,72.95805740,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__es,fr,es,cross_language,453,rerank-bm25,1.76600442,,0.88300221
+eurlex,eurlex__fr__es,fr,es,cross_language,453,rerank-dense,84.16114790,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,4.66335541
+eurlex,eurlex__fr__es,fr,es,cross_language,453,rerank-hybrid,79.63576159,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.67770419
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,bm25,92.93598234,,
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,dense,88.30022075,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,hybrid,94.97792494,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,rerank-bm25,93.59823400,,0.66225166
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,rerank-dense,91.88741722,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.58719647
+eurlex,eurlex__fr__fr,fr,fr,monolingual,453,rerank-hybrid,96.05408389,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,1.07615894
+un,un__ar__ar,ar,ar,monolingual,292,bm25,86.81506849,,
+un,un__ar__ar,ar,ar,monolingual,292,dense,67.93664384,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__ar,ar,ar,monolingual,292,hybrid,88.57020548,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__ar,ar,ar,monolingual,292,rerank-bm25,88.86986301,,2.05479452
+un,un__ar__ar,ar,ar,monolingual,292,rerank-dense,75.25684932,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.32020548
+un,un__ar__ar,ar,ar,monolingual,292,rerank-hybrid,91.86643836,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,3.29623288
+un,un__ar__en,ar,en,cross_language,292,bm25,2.05479452,,
+un,un__ar__en,ar,en,cross_language,292,dense,59.13527397,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__en,ar,en,cross_language,292,hybrid,58.19349315,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__en,ar,en,cross_language,292,rerank-bm25,2.73972603,,0.68493151
+un,un__ar__en,ar,en,cross_language,292,rerank-dense,65.72773973,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.59246575
+un,un__ar__en,ar,en,cross_language,292,rerank-hybrid,65.12842466,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.93493151
+un,un__ar__es,ar,es,cross_language,292,bm25,2.05479452,,
+un,un__ar__es,ar,es,cross_language,292,dense,52.70405251,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__es,ar,es,cross_language,292,hybrid,51.84788813,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__es,ar,es,cross_language,292,rerank-bm25,2.05479452,,0.00000000
+un,un__ar__es,ar,es,cross_language,292,rerank-dense,60.98030822,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.27625571
+un,un__ar__es,ar,es,cross_language,292,rerank-hybrid,60.42380137,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.57591324
+un,un__ar__fr,ar,fr,cross_language,292,bm25,1.02739726,,
+un,un__ar__fr,ar,fr,cross_language,292,dense,51.42045455,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__fr,ar,fr,cross_language,292,hybrid,50.07627646,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__fr,ar,fr,cross_language,292,rerank-bm25,1.36986301,,0.34246575
+un,un__ar__fr,ar,fr,cross_language,292,rerank-dense,59.57113948,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.15068493
+un,un__ar__fr,ar,fr,cross_language,292,rerank-hybrid,58.84339975,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.76712329
+un,un__ar__ru,ar,ru,cross_language,292,bm25,2.05479452,,
+un,un__ar__ru,ar,ru,cross_language,292,dense,51.71328006,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__ru,ar,ru,cross_language,292,hybrid,50.89992390,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__ru,ar,ru,cross_language,292,rerank-bm25,2.39726027,,0.34246575
+un,un__ar__ru,ar,ru,cross_language,292,rerank-dense,56.83837519,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.12509513
+un,un__ar__ru,ar,ru,cross_language,292,rerank-hybrid,56.36748478,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.46756088
+un,un__ar__zh,ar,zh,cross_language,292,bm25,2.05479452,,
+un,un__ar__zh,ar,zh,cross_language,292,dense,48.70505137,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__zh,ar,zh,cross_language,292,hybrid,48.36258562,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ar__zh,ar,zh,cross_language,292,rerank-bm25,2.39726027,,0.34246575
+un,un__ar__zh,ar,zh,cross_language,292,rerank-dense,57.44648973,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.74143836
+un,un__ar__zh,ar,zh,cross_language,292,rerank-hybrid,56.50470890,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.14212329
+un,un__en__ar,en,ar,cross_language,292,bm25,0.00000000,,
+un,un__en__ar,en,ar,cross_language,292,dense,50.47945205,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__ar,en,ar,cross_language,292,hybrid,42.38013699,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__ar,en,ar,cross_language,292,rerank-bm25,0.00000000,,0.00000000
+un,un__en__ar,en,ar,cross_language,292,rerank-dense,61.03738584,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.55793379
+un,un__en__ar,en,ar,cross_language,292,rerank-hybrid,50.77910959,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.39897260
+un,un__en__en,en,en,monolingual,292,bm25,86.81506849,,
+un,un__en__en,en,en,monolingual,292,dense,80.17979452,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__en,en,en,monolingual,292,hybrid,90.19691781,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__en,en,en,monolingual,292,rerank-bm25,90.23972603,,3.42465753
+un,un__en__en,en,en,monolingual,292,rerank-dense,85.70205479,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.52226027
+un,un__en__en,en,en,monolingual,292,rerank-hybrid,93.19349315,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.99657534
+un,un__en__es,en,es,cross_language,292,bm25,0.68493151,,
+un,un__en__es,en,es,cross_language,292,dense,69.58333333,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__es,en,es,cross_language,292,hybrid,60.10559361,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__es,en,es,cross_language,292,rerank-bm25,1.99771689,,1.31278539
+un,un__en__es,en,es,cross_language,292,rerank-dense,77.71974886,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.13641553
+un,un__en__es,en,es,cross_language,292,rerank-hybrid,70.31107306,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.20547945
+un,un__en__fr,en,fr,cross_language,292,bm25,2.05479452,,
+un,un__en__fr,en,fr,cross_language,292,dense,66.19068004,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__fr,en,fr,cross_language,292,hybrid,58.03265656,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__fr,en,fr,cross_language,292,rerank-bm25,4.22374429,,2.16894977
+un,un__en__fr,en,fr,cross_language,292,rerank-dense,72.76887639,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.57819635
+un,un__en__fr,en,fr,cross_language,292,rerank-hybrid,67.73177593,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.69911937
+un,un__en__ru,en,ru,cross_language,292,bm25,0.00000000,,
+un,un__en__ru,en,ru,cross_language,292,dense,59.37928082,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__ru,en,ru,cross_language,292,hybrid,49.89868721,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__ru,en,ru,cross_language,292,rerank-bm25,0.17123288,,0.17123288
+un,un__en__ru,en,ru,cross_language,292,rerank-dense,68.33904110,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.95976027
+un,un__en__ru,en,ru,cross_language,292,rerank-hybrid,59.63613014,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.73744292
+un,un__en__zh,en,zh,cross_language,292,bm25,0.00000000,,
+un,un__en__zh,en,zh,cross_language,292,dense,60.96461187,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__zh,en,zh,cross_language,292,hybrid,51.97488584,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__en__zh,en,zh,cross_language,292,rerank-bm25,0.34246575,,0.34246575
+un,un__en__zh,en,zh,cross_language,292,rerank-dense,69.28367580,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.31906393
+un,un__en__zh,en,zh,cross_language,292,rerank-hybrid,61.00742009,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.03253425
+un,un__es__ar,es,ar,cross_language,270,bm25,0.00000000,,
+un,un__es__ar,es,ar,cross_language,270,dense,45.71164021,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__ar,es,ar,cross_language,270,hybrid,38.53703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__ar,es,ar,cross_language,270,rerank-bm25,0.74074074,,0.74074074
+un,un__es__ar,es,ar,cross_language,270,rerank-dense,52.88756614,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.17592593
+un,un__es__ar,es,ar,cross_language,270,rerank-hybrid,46.35978836,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.82275132
+un,un__es__en,es,en,cross_language,270,bm25,2.59259259,,
+un,un__es__en,es,en,cross_language,270,dense,69.37037037,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__en,es,en,cross_language,270,hybrid,61.98765432,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__en,es,en,cross_language,270,rerank-bm25,3.88888889,,1.29629630
+un,un__es__en,es,en,cross_language,270,rerank-dense,76.90277778,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.53240741
+un,un__es__en,es,en,cross_language,270,rerank-hybrid,70.15740741,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.16975309
+un,un__es__es,es,es,monolingual,270,bm25,84.44444444,,
+un,un__es__es,es,es,monolingual,270,dense,70.78703704,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__es,es,es,monolingual,270,hybrid,85.09259259,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__es,es,es,monolingual,270,rerank-bm25,86.11111111,,1.66666667
+un,un__es__es,es,es,monolingual,270,rerank-dense,76.25000000,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.46296296
+un,un__es__es,es,es,monolingual,270,rerank-hybrid,87.12962963,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.03703704
+un,un__es__fr,es,fr,cross_language,270,bm25,3.70370370,,
+un,un__es__fr,es,fr,cross_language,270,dense,64.85890653,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__fr,es,fr,cross_language,270,hybrid,56.69863316,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__fr,es,fr,cross_language,270,rerank-bm25,5.77160494,,2.06790123
+un,un__es__fr,es,fr,cross_language,270,rerank-dense,71.79563492,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.93672840
+un,un__es__fr,es,fr,cross_language,270,rerank-hybrid,66.04938272,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.35074956
+un,un__es__ru,es,ru,cross_language,270,bm25,0.00000000,,
+un,un__es__ru,es,ru,cross_language,270,dense,52.95216049,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__ru,es,ru,cross_language,270,hybrid,43.63811728,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__ru,es,ru,cross_language,270,rerank-bm25,0.86419753,,0.86419753
+un,un__es__ru,es,ru,cross_language,270,rerank-dense,61.22299383,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.27083333
+un,un__es__ru,es,ru,cross_language,270,rerank-hybrid,53.33410494,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.69598765
+un,un__es__zh,es,zh,cross_language,270,bm25,0.00000000,,
+un,un__es__zh,es,zh,cross_language,270,dense,49.92283951,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__zh,es,zh,cross_language,270,hybrid,39.81790123,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__es__zh,es,zh,cross_language,270,rerank-bm25,0.00000000,,0.00000000
+un,un__es__zh,es,zh,cross_language,270,rerank-dense,57.54938272,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.62654321
+un,un__es__zh,es,zh,cross_language,270,rerank-hybrid,49.92283951,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.10493827
+un,un__fr__ar,fr,ar,cross_language,279,bm25,0.35842294,,
+un,un__fr__ar,fr,ar,cross_language,279,dense,50.23681516,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__ar,fr,ar,cross_language,279,hybrid,41.61973033,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__ar,fr,ar,cross_language,279,rerank-bm25,0.71684588,,0.35842294
+un,un__fr__ar,fr,ar,cross_language,279,rerank-dense,57.32846902,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.09165387
+un,un__fr__ar,fr,ar,cross_language,279,rerank-hybrid,50.37122376,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.75149343
+un,un__fr__en,fr,en,cross_language,279,bm25,5.61529271,,
+un,un__fr__en,fr,en,cross_language,279,dense,70.75866189,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__en,fr,en,cross_language,279,hybrid,63.63500597,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__en,fr,en,cross_language,279,rerank-bm25,12.42532855,,6.81003584
+un,un__fr__en,fr,en,cross_language,279,rerank-dense,78.46475508,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.70609319
+un,un__fr__en,fr,en,cross_language,279,rerank-hybrid,72.90919952,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.27419355
+un,un__fr__es,fr,es,cross_language,279,bm25,3.40501792,,
+un,un__fr__es,fr,es,cross_language,279,dense,66.10414178,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__es,fr,es,cross_language,279,hybrid,58.23626045,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__es,fr,es,cross_language,279,rerank-bm25,5.73476703,,2.32974910
+un,un__fr__es,fr,es,cross_language,279,rerank-dense,72.31929510,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,6.21515333
+un,un__fr__es,fr,es,cross_language,279,rerank-hybrid,66.37295898,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.13669853
+un,un__fr__fr,fr,fr,monolingual,279,bm25,80.82437276,,
+un,un__fr__fr,fr,fr,monolingual,279,dense,71.59498208,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__fr,fr,fr,monolingual,279,hybrid,85.34946237,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__fr,fr,fr,monolingual,279,rerank-bm25,84.22939068,,3.40501792
+un,un__fr__fr,fr,fr,monolingual,279,rerank-dense,77.32974910,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.73476703
+un,un__fr__fr,fr,fr,monolingual,279,rerank-hybrid,88.03763441,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.68817204
+un,un__fr__ru,fr,ru,cross_language,279,bm25,0.53763441,,
+un,un__fr__ru,fr,ru,cross_language,279,dense,55.38381123,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__ru,fr,ru,cross_language,279,hybrid,44.85887097,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__ru,fr,ru,cross_language,279,rerank-bm25,0.53763441,,0.00000000
+un,un__fr__ru,fr,ru,cross_language,279,rerank-dense,63.85902031,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.47520908
+un,un__fr__ru,fr,ru,cross_language,279,rerank-hybrid,55.42861410,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.56974313
+un,un__fr__zh,fr,zh,cross_language,279,bm25,0.17921147,,
+un,un__fr__zh,fr,zh,cross_language,279,dense,51.07526882,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__zh,fr,zh,cross_language,279,hybrid,42.29390681,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__fr__zh,fr,zh,cross_language,279,rerank-bm25,0.35842294,,0.17921147
+un,un__fr__zh,fr,zh,cross_language,279,rerank-dense,59.27419355,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.19892473
+un,un__fr__zh,fr,zh,cross_language,279,rerank-hybrid,51.03046595,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.73655914
+un,un__ru__ar,ru,ar,cross_language,272,bm25,3.49264706,,
+un,un__ru__ar,ru,ar,cross_language,272,dense,44.93259804,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__ar,ru,ar,cross_language,272,hybrid,42.49693627,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__ar,ru,ar,cross_language,272,rerank-bm25,4.59558824,,1.10294118
+un,un__ru__ar,ru,ar,cross_language,272,rerank-dense,52.71139706,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.77879902
+un,un__ru__ar,ru,ar,cross_language,272,rerank-hybrid,49.70894608,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.21200980
+un,un__ru__en,ru,en,cross_language,272,bm25,2.75735294,,
+un,un__ru__en,ru,en,cross_language,272,dense,63.28030170,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__en,ru,en,cross_language,272,hybrid,59.19241655,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__en,ru,en,cross_language,272,rerank-bm25,4.59558824,,1.83823529
+un,un__ru__en,ru,en,cross_language,272,rerank-dense,71.08550712,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.80520542
+un,un__ru__en,ru,en,cross_language,272,rerank-hybrid,68.31502393,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.12260738
+un,un__ru__es,ru,es,cross_language,272,bm25,2.38970588,,
+un,un__ru__es,ru,es,cross_language,272,dense,55.33629361,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__es,ru,es,cross_language,272,hybrid,51.67426630,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__es,ru,es,cross_language,272,rerank-bm25,3.79901961,,1.40931373
+un,un__ru__es,ru,es,cross_language,272,rerank-dense,62.34851137,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.01221777
+un,un__ru__es,ru,es,cross_language,272,rerank-hybrid,59.66468784,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.99042155
+un,un__ru__fr,ru,fr,cross_language,272,bm25,2.57352941,,
+un,un__ru__fr,ru,fr,cross_language,272,dense,56.42944678,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__fr,ru,fr,cross_language,272,hybrid,52.73897059,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__fr,ru,fr,cross_language,272,rerank-bm25,3.49264706,,0.91911765
+un,un__ru__fr,ru,fr,cross_language,272,rerank-dense,64.55335259,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.12390581
+un,un__ru__fr,ru,fr,cross_language,272,rerank-hybrid,60.27026436,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.53129377
+un,un__ru__ru,ru,ru,monolingual,272,bm25,83.45588235,,
+un,un__ru__ru,ru,ru,monolingual,272,dense,68.29044118,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__ru,ru,ru,monolingual,272,hybrid,88.28125000,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__ru,ru,ru,monolingual,272,rerank-bm25,86.94852941,,3.49264706
+un,un__ru__ru,ru,ru,monolingual,272,rerank-dense,75.82720588,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.53676471
+un,un__ru__ru,ru,ru,monolingual,272,rerank-hybrid,90.34926471,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,2.06801471
+un,un__ru__zh,ru,zh,cross_language,272,bm25,2.94117647,,
+un,un__ru__zh,ru,zh,cross_language,272,dense,54.96381886,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__zh,ru,zh,cross_language,272,hybrid,51.98981676,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__ru__zh,ru,zh,cross_language,272,rerank-bm25,3.67647059,,0.73529412
+un,un__ru__zh,ru,zh,cross_language,272,rerank-dense,63.03950747,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.07568861
+un,un__ru__zh,ru,zh,cross_language,272,rerank-hybrid,60.03924486,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.04942810
+un,un__zh__ar,zh,ar,cross_language,293,bm25,3.07167235,,
+un,un__zh__ar,zh,ar,cross_language,293,dense,44.43767268,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__ar,zh,ar,cross_language,293,hybrid,42.61742240,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__ar,zh,ar,cross_language,293,rerank-bm25,3.41296928,,0.34129693
+un,un__zh__ar,zh,ar,cross_language,293,rerank-dense,53.75223468,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.31456200
+un,un__zh__ar,zh,ar,cross_language,293,rerank-hybrid,51.64757029,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.03014790
+un,un__zh__en,zh,en,cross_language,293,bm25,3.41296928,,
+un,un__zh__en,zh,en,cross_language,293,dense,63.32124573,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__en,zh,en,cross_language,293,hybrid,60.43088737,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__en,zh,en,cross_language,293,rerank-bm25,4.43686007,,1.02389078
+un,un__zh__en,zh,en,cross_language,293,rerank-dense,70.63424346,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,7.31299772
+un,un__zh__en,zh,en,cross_language,293,rerank-hybrid,68.56868601,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.13779863
+un,un__zh__es,zh,es,cross_language,293,bm25,3.24232082,,
+un,un__zh__es,zh,es,cross_language,293,dense,53.70035681,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__es,zh,es,cross_language,293,hybrid,50.62946013,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__es,zh,es,cross_language,293,rerank-bm25,3.75426621,,0.51194539
+un,un__zh__es,zh,es,cross_language,293,rerank-dense,63.80623643,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.10587962
+un,un__zh__es,zh,es,cross_language,293,rerank-hybrid,61.62193608,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,10.99247595
+un,un__zh__fr,zh,fr,cross_language,293,bm25,3.07167235,,
+un,un__zh__fr,zh,fr,cross_language,293,dense,49.08276451,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__fr,zh,fr,cross_language,293,hybrid,46.71217292,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__fr,zh,fr,cross_language,293,rerank-bm25,3.41296928,,0.34129693
+un,un__zh__fr,zh,fr,cross_language,293,rerank-dense,58.65614334,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.57337884
+un,un__zh__fr,zh,fr,cross_language,293,rerank-hybrid,55.62428896,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.91211604
+un,un__zh__ru,zh,ru,cross_language,293,bm25,3.41296928,,
+un,un__zh__ru,zh,ru,cross_language,293,dense,49.94311718,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__ru,zh,ru,cross_language,293,hybrid,48.97610922,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__ru,zh,ru,cross_language,293,rerank-bm25,4.09556314,,0.68259386
+un,un__zh__ru,zh,ru,cross_language,293,rerank-dense,59.05858931,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,9.11547213
+un,un__zh__ru,zh,ru,cross_language,293,rerank-hybrid,57.28100114,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,8.30489192
+un,un__zh__zh,zh,zh,monolingual,293,bm25,81.56996587,,
+un,un__zh__zh,zh,zh,monolingual,293,dense,75.98122867,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__zh,zh,zh,monolingual,293,hybrid,87.07337884,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,
+un,un__zh__zh,zh,zh,monolingual,293,rerank-bm25,86.17747440,,4.60750853
+un,un__zh__zh,zh,zh,monolingual,293,rerank-dense,81.91126280,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.93003413
+un,un__zh__zh,zh,zh,monolingual,293,rerank-hybrid,92.15017065,bge-m3 | e5-large-instruct | gte-multilingual-base | qwen3-0.6B,5.07679181

@@ -1,0 +1,182 @@
+{
+  "chemistry": {
+    "document_embedding": "c51bdf63bec4f0e3dda5d44013cff426544e62f7489e3b154cdb6e8f64bb7af9",
+    "lanes": {
+      "de": {
+        "full_pool_run": "34ac33f1769827b744fc9d22fa4ff8f9f0e5fedef49ee3efe2d61d80e29b2897",
+        "query_embedding": "037dc0dcbee989caafbd5862339024ce541707ff43387cb7882257f30a3c020f",
+        "query_fingerprint": "8600ce9a364fae836d6e49ba817b69cb21ac47cbc1d2737c2f7a645801b41760",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "en": {
+        "full_pool_run": "18dad090bbdf01ff6f827528310245abfba971b10252eb626cb26e67f30823f0",
+        "query_embedding": "781f8d3779cc57345c86f7559f80b4f5a09b08485b64f9c5f2f5d37de61b3790",
+        "query_fingerprint": "6a2dee8e48e6731ef9e7fa85b20a79906f41016c08fe3992838ce6770f17910d",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "es": {
+        "full_pool_run": "0079c6c06680673c3c92d29c72fa27aca5737bad0ee99c798af6cc9c92ca7cf6",
+        "query_embedding": "52233b449909da9e8393b60c3431c3044e5802ba9313b6366750110d46ec6f2e",
+        "query_fingerprint": "8407c0d5352668f96a5766a0ab7a5f4e028db8b642764accdf7e2b9404a176cb",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "fr": {
+        "full_pool_run": "4dbfa65f45180ac6cbb083891aec18abdedd95cf2ba72477e1db91c3ad658428",
+        "query_embedding": "f5590d34f5194f5c3879c4514b57a1dc1ee2d93750bd10cf3025752ba106cd2c",
+        "query_fingerprint": "23486e4ce4b83846dc7d8dfe7621273338fd929749e55c15b2968ebf23071f03",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "ja": {
+        "full_pool_run": "6fbcdb82112b92feb77ccdda0f0e65b9fd6229e202df58e6b02188018dd2a8b1",
+        "query_embedding": "d9df74ee07b0653a53c96e782d7aeb7e855dab5a60b86390c5dbbdbae8ffeb29",
+        "query_fingerprint": "91f2ae68a83eb4f0a90a99c4d5dc254ee2e50c9e93911b6afb06c969aeb068fa",
+        "translation_model": "qwen/qwen3.8-27b"
+      },
+      "original": {
+        "full_pool_run": "7e516e845d444bac395692fc5ec53f3bd8f9f6c8741f47087b1585ea00c76807",
+        "query_embedding": "94753eecda5a5f946048a88002b7b0944529384a86a496c95e724d25935c1ed6",
+        "query_fingerprint": "90a7b4fb1855095810d93ecc157b2bf48d27b858a3d2dea1892bb162d45fef5d",
+        "translation_model": null
+      },
+      "ru": {
+        "full_pool_run": "15835943d58cb688ab340c376d39dd388df7f62f0c6495bd0018e75ef92528e9",
+        "query_embedding": "c10bc64950a9121758f615667aa3c2ae5d61ad22ff9ccfe1692acbf58e8bf359",
+        "query_fingerprint": "9f4047353e55c7a580118ff3ad03fa46429c75c327b75b9454adbb36f7dee077",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "zh": {
+        "full_pool_run": "ee21b9f6e0eb075d9370a8a930fa6b149f87750e1b782bf0ae2f25ba12b61ab8",
+        "query_embedding": "805d6404afd3415b8e89d4fb225953a78b4cc8971f2ab075ead1a5246f63720d",
+        "query_fingerprint": "5c400c9d75f49b3faf48212fd665b46c2f7833793f0926e35cb6b40eb3f3da59",
+        "translation_model": "qwen/qwen3.8-27b"
+      }
+    },
+    "model": {
+      "alias": "bge-m3",
+      "backend": "sentence_transformers",
+      "code_revision": null,
+      "dimension": 1024,
+      "document_prefix": "",
+      "max_length": 8192,
+      "pooling": "cls",
+      "query_prefix": "",
+      "repo_id": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "trust_remote_code": false
+    },
+    "relevance": "44632293fdf3435b7a0fa86041c1fd9c2f17e7f8507b5bdfca1e2eaf831d4248",
+    "selected_document_rows_sha256": "06ea4fecb798be0dfa57629076317714de43d5ddf52548bce6fa0df2eddc089c"
+  },
+  "eurlex": {
+    "document_embedding": "0a189db7d839be18c4145b09b391fb4e9a2cb1c76bc2a9fc3bd30be728f1632f",
+    "lanes": {
+      "de": {
+        "full_pool_run": "6bfed53e357c380a91986e354754c409bcdbbc8ec65c0970ece1b0b4b4740b64",
+        "query_embedding": "c9c8ea6a564d17fa7d5d2ee3e6053d169afec40408dec0feb05cbb085dddbd68",
+        "query_fingerprint": "9b9d45545d0cf89bfec9fb920371d681e6e3af2cb791688b0fc37310a09a246e",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "en": {
+        "full_pool_run": "320391e4c40dd0e824fd8fbd21258793741c6b21cc31f52cb3b456a80eec165a",
+        "query_embedding": "70ed5157d81bf3f4a7ffcf0fe5d50762a7bded0ebd6583fcc6863d1ae2960dac",
+        "query_fingerprint": "c63f90eaa831bcb6793bcd5079323ddf51cd826c266196d038c69690527b5af3",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "es": {
+        "full_pool_run": "4d6307ceb1a4558d45d8f421e21dfdd4f96ca67f06163a4f33cb5faed30d1e7e",
+        "query_embedding": "c90f65c3906b940a1dd00dad9d07aa379849de970581fd7758a7d7f13888f076",
+        "query_fingerprint": "6bfa147f7b26eab2329f9d1698f5d15f7186a7b620639045266df0dc1e83c506",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "fr": {
+        "full_pool_run": "8ffe4fb1cf2bbdd5d5d5d02b91c52f85b56fdbb13d861087b1026d55f3f698d0",
+        "query_embedding": "6ce7b2f669dfe44329a96ed26d737a43ab441f9e970a6a7126da5177f6a15a71",
+        "query_fingerprint": "4c543684f3f9a5949bd834e682afd6408039c7aae4c142a99b7351634bdf2522",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "original": {
+        "full_pool_run": "8cc05dff48bffe0c1a0b4391e801352691b30f81193b46e8a2b0df9edc056c26",
+        "query_embedding": "4a16abcc1a64e577a7e9f4d0319c23e1866b03ecdfd6ffd4a2d9c5cc29ef0f3b",
+        "query_fingerprint": "03509e7456c1e8dc944f015790f9133431f94ac95b44e0f8e87900038fdd15ad",
+        "translation_model": null
+      }
+    },
+    "model": {
+      "alias": "bge-m3",
+      "backend": "sentence_transformers",
+      "code_revision": null,
+      "dimension": 1024,
+      "document_prefix": "",
+      "max_length": 8192,
+      "pooling": "cls",
+      "query_prefix": "",
+      "repo_id": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "trust_remote_code": false
+    },
+    "relevance": "1b7c5803d89a5946a5c78d985bc50bc920d129634b70aad7f662b28ff6e1bc98",
+    "selected_document_rows_sha256": "934d53d3a2928944e5ac04d6c0ba0a4150fafaa2838d0bc8afc25e56d6aea08a"
+  },
+  "un": {
+    "document_embedding": "e1a96a281723f3da966e5e68e575cc01cc786d64190362777905c5d0161913aa",
+    "lanes": {
+      "ar": {
+        "full_pool_run": "8bbaad97665fcb9ad05daf40d6cce1cfaa9b9eaf9353a9b3eec9109c5f20099a",
+        "query_embedding": "ac7bcf28b360ed1479ecab4f5d77ec977ed4e8d554be41793660868060c9a6dc",
+        "query_fingerprint": "56c3429ce49fd4689d94c38299e8bcccd68c5dc0e7e7eeb06eed5c0b2971cbe0",
+        "translation_model": "openai/gpt-5.6-luna"
+      },
+      "en": {
+        "full_pool_run": "06eee6390883f512b6879bced96d3851f8be802ede0b25819c7f6eaed1cd2e2e",
+        "query_embedding": "848ccd2d03ecb4e7f56cd0d6009e4ae894bf452b2e3baa633deb670b3bcae9eb",
+        "query_fingerprint": "15e57496845cd1c7ff9faf50ab0cb7db6c4134b961555709e17c7624913e1c94",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "es": {
+        "full_pool_run": "2ba252c72bc64f8674aa437a73b42de67c8eb3ad07a2568d0ed97578c18c6ab5",
+        "query_embedding": "937f59e8838b24ee6a1d0646ca18cfa6478279d02be9b381297e3f211fafa039",
+        "query_fingerprint": "6228635ee67c60a820d3fb483f70a3f3f1131db26d5fd47205f7c582697f0af7",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "fr": {
+        "full_pool_run": "c6be13db9deffa692dded7853bce093ec25e048ff0fafd4cb5edab7d10445da9",
+        "query_embedding": "731addc4f9b364f97d316600847d5e9419e8bc9692d7b24ab9eafaaa3a666a25",
+        "query_fingerprint": "1b5647617c51b2d5d3c7698578b08216182d9a8fff056971a2854409c1efa3f6",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "original": {
+        "full_pool_run": "78649a2bdcb6eb174af6518997080bc310a268f889a2c163d351c059fffb78ff",
+        "query_embedding": "3f80848eef3eda1d54151ab4449eec330aed10862eb4dcdbe05838b2276f02e2",
+        "query_fingerprint": "f17eaa0263dc63f6415d12b28056d01fad2ded93863a38786a1ef2ce75ffd207",
+        "translation_model": null
+      },
+      "ru": {
+        "full_pool_run": "fde327bc0906a608e851513c6217a0b30f9f9a2db351bd0ff97729cc998ee8e0",
+        "query_embedding": "4cda3dde7f22865866fe69da52e7c72488f1e1df64d8aea50db55594c89bf527",
+        "query_fingerprint": "624430f831c5f8b48f12dd68524989819bee989e91671445fd4c02daad25bd87",
+        "translation_model": "anthropic/claude-haiku-5.5"
+      },
+      "zh": {
+        "full_pool_run": "2a3dcd0c0d026a50ffd1730fbcb28ac9f81d7529ddc91a1bbd965e52eebfcbab",
+        "query_embedding": "b7eb5c1833acce368ec24b6c7b7daee6514a4ed4fa6681b5f2309db23c35d280",
+        "query_fingerprint": "38ec5e2b900d7004d1ae897dd7ee0f92dc5c8a72cedbd0f37648824faee1b9e5",
+        "translation_model": "qwen/qwen3.8-27b"
+      }
+    },
+    "model": {
+      "alias": "bge-m3",
+      "backend": "sentence_transformers",
+      "code_revision": null,
+      "dimension": 1024,
+      "document_prefix": "",
+      "max_length": 8192,
+      "pooling": "cls",
+      "query_prefix": "",
+      "repo_id": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "trust_remote_code": false
+    },
+    "relevance": "2bec6b97e59631e48a977430c9ca913176e876f2a72ada215b227365f4b08f7b",
+    "selected_document_rows_sha256": "50a9699ff9139fa6ff0a0b5c52d90cbcab328c5002a8c7922eb50048ecbed5f7"
+  }
+}
