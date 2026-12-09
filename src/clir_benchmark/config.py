@@ -501,6 +501,7 @@ class Config:
     cache_hybrid_candidates: bool = False
     compact_chunk_rerank_cache: bool = False
     score_generation_refusals: bool = False
+    prior_index_campaign: Path | None = None
     read_only_artifact_roots: tuple[Path, ...] = ()
     translation: TranslationConfig = field(default_factory=TranslationConfig)
     hyde: HyDEConfig = field(default_factory=HyDEConfig)
@@ -641,7 +642,7 @@ def load_config(path: str | Path) -> Config:
         datasets[name] = DatasetSpec(**sources, corpus_format=spec.get("corpus_format", "legacy"))
     if not datasets:
         raise ValidationError("At least one dataset is required")
-    for name in ("evidence_file", "model_registry", "env_file"):
+    for name in ("evidence_file", "model_registry", "env_file", "prior_index_campaign"):
         if name in raw:
             raw[name] = resolved(raw[name])
     raw["output_dir"] = resolved(raw.get("output_dir", "artifacts"))

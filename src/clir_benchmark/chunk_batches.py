@@ -15,6 +15,7 @@ from itertools import islice
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from .artifacts import CorpusStore
 from .chunking import make_chunker, source_chunks
 from .config import Config
 from .types import Chunk, SourceUnit
@@ -37,20 +38,23 @@ def _source_batches(units: Iterable[SourceUnit]) -> Iterator[list[SourceUnit]]:
 
 
 _worker_chunker = None
+_worker_prior = None
 
 
-def _start_worker(config, chunker):
-    global _worker_chunker
+def _start_worker(config, chunker, prior_lookup):
+    global _worker_chunker, _worker_prior
     # Give each process a CPU without also starting a Rayon thread pool per tokenizer.
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     _worker_chunker = chunker or make_chunker(config, hf_token(config.env_file))
+    _worker_prior = CorpusStore(prior_lookup) if prior_lookup else None
 
 
 def _write_boundaries(path: Path, units: list[SourceUnit]) -> None:
-    boundaries = [
-        [[c.start, c.end, c.token_count, c.overlap_tokens] for c in _worker_chunker.split(unit)]
-        for unit in units
-    ]
+    boundaries = []
+    for unit in units:
+        cached = _worker_prior.reusable_chunks(unit) if _worker_prior else None
+        chunks = cached if cached is not None else _worker_chunker.split(unit)
+        boundaries.append([[c.start, c.end, c.token_count, c.overlap_tokens] for c in chunks])
     # Atomic replacement allows colliding identical jobs and prevents a preempted
     # job from leaving a partial checkpoint that a retry might mistake for a hit.
     with NamedTemporaryFile(dir=path.parent, prefix=".writing-", delete=False) as temp:
@@ -86,6 +90,7 @@ def checkpointed_chunks(
     fingerprint: str,
     directory: Path,
     workers: int,
+    prior_lookup: Path | None = None,
 ) -> Iterator[tuple[SourceUnit, list[Chunk]]]:
     directory.mkdir(parents=True, exist_ok=True)
     batches = enumerate(_source_batches(units), 1)
@@ -95,7 +100,7 @@ def checkpointed_chunks(
         max_workers=workers,
         mp_context=multiprocessing.get_context("spawn"),
         initializer=_start_worker,
-        initargs=(config, chunker),
+        initargs=(config, chunker, prior_lookup),
     ) as pool:
 
         def schedule(item):

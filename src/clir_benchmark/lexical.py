@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import shutil
 import sqlite3
 import time
 import unicodedata
@@ -80,7 +81,12 @@ def bm25_path(config: Config, corpus: str) -> Path:
 
 
 def build_index(
-    destination: Path, records: Iterable[dict], fingerprint: str, config: BM25Config
+    destination: Path,
+    records: Iterable[dict],
+    fingerprint: str,
+    config: BM25Config,
+    *,
+    prior: Path | None = None,
 ) -> Path:
     if destination.exists():
         manifest = read_json(destination / "manifest.json")
@@ -93,20 +99,33 @@ def build_index(
         return destination
     started = time.perf_counter()
     with new_directory(destination) as temporary:
+        previous = {}
+        remaining = {}
+        reused = 0
+        if prior:
+            with BM25Index(prior, config) as old:
+                previous = old.manifest
+                if previous["storage"] != "sqlite-inverted-index-v1":
+                    raise ValidationError(f"Unsupported prior BM25 format: {prior}")
+                remaining = dict(old.db.execute("SELECT id, doc FROM documents"))
+                if len(remaining) != previous["chunk_count"]:
+                    raise ValidationError(f"Incomplete prior BM25 index: {prior}")
+            shutil.copyfile(prior / "index.sqlite", temporary / "index.sqlite")
         db = sqlite3.connect(temporary / "index.sqlite")
         try:
             db.execute("PRAGMA temp_store=FILE")
             db.execute("PRAGMA cache_size=-32768")
             db.executescript("""
-                CREATE TABLE documents (
+                CREATE TABLE IF NOT EXISTS documents (
                     doc INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
                     language TEXT NOT NULL, length INTEGER NOT NULL
                 );
-                CREATE TABLE postings (
+                CREATE TABLE IF NOT EXISTS postings (
                     term TEXT NOT NULL, doc INTEGER NOT NULL, tf INTEGER NOT NULL,
                     PRIMARY KEY (term, doc)
                 ) WITHOUT ROWID;
             """)
+            next_doc = max(remaining.values(), default=0)
             count = 0
             for count, row in enumerate(records, 1):
                 if (
@@ -117,19 +136,30 @@ def build_index(
                     raise ValidationError(
                         "BM25 input needs a nonempty chunk ID/language and string text"
                     )
+                if remaining.pop(row["id"], None) is not None:
+                    reused += 1
+                    continue
+                next_doc += 1
                 terms = Counter(lexical_tokens(row["text"]))
                 db.execute(
                     "INSERT INTO documents VALUES (?, ?, ?, ?)",
-                    (count, row["id"], row["language"], sum(terms.values())),
+                    (next_doc, row["id"], row["language"], sum(terms.values())),
                 )
                 db.executemany(
                     "INSERT INTO postings VALUES (?, ?, ?)",
-                    ((term, count, tf) for term, tf in sorted(terms.items())),
+                    ((term, next_doc, tf) for term, tf in sorted(terms.items())),
                 )
                 if count % 512 == 0:
                     db.commit()
+            if remaining:
+                db.execute("CREATE TEMP TABLE retired (doc INTEGER PRIMARY KEY)")
+                db.executemany("INSERT INTO retired VALUES (?)", ((n,) for n in remaining.values()))
+                db.execute("DELETE FROM postings WHERE doc IN retired")
+                db.execute("DELETE FROM documents WHERE doc IN retired")
             db.executescript("""
-                CREATE INDEX documents_language ON documents(language);
+                DROP TABLE IF EXISTS language_stats;
+                DROP TABLE IF EXISTS term_stats;
+                CREATE INDEX IF NOT EXISTS documents_language ON documents(language);
                 CREATE TABLE language_stats AS
                     SELECT language, COUNT(*) AS documents, SUM(length) AS tokens
                     FROM documents GROUP BY language;
@@ -167,6 +197,20 @@ def build_index(
                 "sqlite_version": sqlite3.sqlite_version,
                 "seconds": time.perf_counter() - started,
                 "versions": versions(),
+                **(
+                    {
+                        "incremental": {
+                            "prior_index": str(prior),
+                            "prior_fingerprint": previous["corpus_fingerprint"],
+                            "prior_build_seconds": previous.get("seconds"),
+                            "reused": reused,
+                            "new": count - reused,
+                            "retired": len(remaining),
+                        }
+                    }
+                    if prior
+                    else {}
+                ),
             },
         )
     return destination

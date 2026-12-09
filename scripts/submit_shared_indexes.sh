@@ -9,7 +9,7 @@ set -eo pipefail
 benchmark_root="${SCRATCH:?Set SCRATCH to the shared Narval scratch directory}/clir-benchmark"
 run="${CLIR_SHARED_RUN:-$benchmark_root/runs/narval-20261119-shared-indexes}"
 project="$run/project"
-config="$project/configs/verified-20261118-shared-indexes.yaml"
+config="${CLIR_SHARED_CONFIG:-$project/configs/verified-20261118-shared-indexes.yaml}"
 state="$run/job_status"
 script="$project/scripts/submit_shared_indexes.sh"
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -20,11 +20,33 @@ export CLIR_SHARED_RUN="$run" PYTHONPATH="$project/src:$run/python-deps${PYTHONP
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python_bin="$benchmark_root/venv/bin/python"
-cli=("$python_bin" -m clir_benchmark --config "$config")
 cd "$project"
+if [[ ${1:-} != --worker ]]; then
+    args=()
+    while (( $# )); do
+        case "$1" in
+            --prior-campaign) CLIR_PRIOR_CAMPAIGN=${2:?Missing prior campaign}; shift 2 ;;
+            --config) config=${2:?Missing config path}; shift 2 ;;
+            *) args+=("$1"); shift ;;
+        esac
+    done
+    set -- "${args[@]}"
+fi
+config=$(realpath "$config")
+export CLIR_SHARED_CONFIG="$config"
+cli=("$python_bin" -m clir_benchmark --config "$config")
+if [[ -z ${CLIR_PRIOR_CAMPAIGN:-} ]]; then
+    CLIR_PRIOR_CAMPAIGN=$("$python_bin" -c 'import sys; from clir_benchmark.config import load_config; print(load_config(sys.argv[1]).prior_index_campaign or "")' "$config")
+fi
+if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
+    CLIR_PRIOR_CAMPAIGN=$(realpath "$CLIR_PRIOR_CAMPAIGN")
+    [[ -d $CLIR_PRIOR_CAMPAIGN/job_status && $CLIR_PRIOR_CAMPAIGN != "$run" ]] || fail 'Select a separate prior campaign with job receipts.'
+fi
+export CLIR_PRIOR_CAMPAIGN
+update=("$python_bin" scripts/update_shared_index.py)
 # Include executable sources to keep job receipts and active job names isolated
 # if a staged campaign changes. Complete immutable artifacts can still be reused.
-identity=$(sha256sum "$config" "$script" scripts/build_verified_bm25_index.py src/clir_benchmark/{*.py,models.yaml} | sha256sum | cut -c1-16)
+identity=$({ sha256sum "$config" "$script" scripts/{build_verified_bm25_index,update_shared_index}.py src/clir_benchmark/{*.py,models.yaml}; printf '%s\n' "$CLIR_PRIOR_CAMPAIGN"; } | sha256sum | cut -c1-16)
 mkdir -p "$state" "$run/logs" "$run/artifacts"
 
 receipt_for() { printf '%s/%s-%s.done\n' "$state" "$1" "$identity"; }
@@ -35,7 +57,8 @@ complete() {
     read -r dir < "$receipt"
     [[ -s $dir/manifest.json ]] || return 1
     case "$key" in
-        chunks-*) spans=$(sed -n '2p' "$receipt"); [[ -s $dir/chunks.parquet && -s $dir/lookup.sqlite && -s $spans/manifest.json && -s $spans/span-map.jsonl && -s $spans/known-chunk-qrels.tsv ]] ;;
+        chunks-*) if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then [[ -s $dir/chunks.parquet && -s $dir/lookup.sqlite ]]; return; fi
+            spans=$(sed -n '2p' "$receipt"); [[ -s $dir/chunks.parquet && -s $dir/lookup.sqlite && -s $spans/manifest.json && -s $spans/span-map.jsonl && -s $spans/known-chunk-qrels.tsv ]] ;;
         bm25-*) [[ -s $dir/index.sqlite ]] ;;
         dense-*) [[ -s $dir/vectors.npy && -s $dir/rows.parquet ]] ;;
     esac
@@ -58,11 +81,12 @@ stage, source, model, record, config_path, budget = sys.argv[1:]
 source, record = Path(source), Path(record)
 config = load_config(Path(config_path))
 root = config.output_dir
-count = json.loads((source / 'manifest.json').read_text())['chunk_count']
+manifest = json.loads((source / 'manifest.json').read_text())
+count = manifest['chunk_count']
 if stage == 'dense':
     dim = load_registry(config.model_registry)[model].dimension
     # Float32 vectors and a per-row allowance for compressed input/token audits.
-    estimate = count * (4 * dim + 512) + 2**20
+    estimate = (count + manifest.get('incremental', {}).get('new', 0)) * (4 * dim + 512) + 2**20
 else:
     # SQLite postings size varies with language, vocabulary and document length.
     estimate = max(4096 * count, 2 * (source / 'lookup.sqlite').stat().st_size) + 2**26
@@ -88,7 +112,14 @@ if [[ ${1:-} == --worker ]]; then
     if complete "$key"; then printf 'Already validated %s\n' "$key"; exit 0; fi
     receipt=$(receipt_for "$key"); temp="$receipt.$SLURM_JOB_ID.tmp"
     export SQLITE_TMPDIR="${SLURM_TMPDIR:?Missing node-local scratch}"
-    if [[ $stage == chunks ]]; then
+    if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
+        update+=( "$stage" --config "$config" --prior-campaign "$CLIR_PRIOR_CAMPAIGN" --corpus "$corpus" --work-dir "$SLURM_TMPDIR" )
+    fi
+    if [[ $stage == chunks && -n $CLIR_PRIOR_CAMPAIGN ]]; then
+        export USE_TORCH=0
+        artifact=$("${update[@]}")
+        printf '%s\n' "$artifact" > "$temp"
+    elif [[ $stage == chunks ]]; then
         export USE_TORCH=0
         corpus_dir=$("${cli[@]}" prepare-corpus --corpus "$corpus" --workers "${SLURM_CPUS_PER_TASK:-1}" --work-dir "$SLURM_TMPDIR" | tee /dev/stderr | tail -n1)
         spans=$("${cli[@]}" map-verified-spans --corpus "$corpus" | tee /dev/stderr | tail -n1)
@@ -114,11 +145,19 @@ PY
         reserve_index_space "$stage" "$corpus_dir" "$model" "$reservation"
         case "$stage" in
             bm25)
-                artifact=$("$python_bin" scripts/build_verified_bm25_index.py --config "$config" --corpus "$corpus" --build-temp "$SLURM_TMPDIR" --prior-artifacts "$run/artifacts")
+                if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
+                    artifact=$("${update[@]}")
+                else
+                    artifact=$("$python_bin" scripts/build_verified_bm25_index.py --config "$config" --corpus "$corpus" --build-temp "$SLURM_TMPDIR" --prior-artifacts "$run/artifacts")
+                fi
                 ;;
             dense)
-                output=$("${cli[@]}" embed --corpus "$corpus" --kind document --model "$model" | tee /dev/stderr | tail -n1)
-                artifact=$("$python_bin" -c 'import json, sys; print(json.loads(sys.argv[1])["document"])' "$output")
+                if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
+                    artifact=$("${update[@]}" --model "$model")
+                else
+                    output=$("${cli[@]}" embed --corpus "$corpus" --kind document --model "$model" | tee /dev/stderr | tail -n1)
+                    artifact=$("$python_bin" -c 'import json, sys; print(json.loads(sys.argv[1])["document"])' "$output")
+                fi
                 "$python_bin" - "$corpus_dir" "$artifact" "$model" <<'PY'
 import itertools
 import json
@@ -155,17 +194,30 @@ fi
 
 mode=${1:-}; shift || true
 case "$mode" in chunks|indexes|bm25|dense|all) ;; *) fail "Usage: bash $script {chunks|indexes|bm25|dense|all} [--corpus NAME]... [--model ALIAS]..." ;; esac
-corpora=(); models=()
+corpora=(); models=(); baselines=()
 while (( $# )); do
     case "$1" in
+        --baseline) case "${2:-}" in bm25|dense) baselines+=("$2") ;; *) fail 'Index baselines are bm25 and dense' ;; esac ;;
         --corpus) case "${2:-}" in chemistry|eurlex|un) corpora+=("$2") ;; *) fail 'Invalid corpus selection' ;; esac ;;
         --model) [[ $mode == all || $mode == dense || $mode == indexes ]] || fail '--model requires a dense index stage'; models+=("${2:?Missing model alias}") ;;
         *) fail "Unknown option $1" ;;
     esac
     shift 2
 done
-if (( ! ${#corpora[@]} )); then corpora=(chemistry eurlex un); fi
-if [[ $mode == dense || $mode == indexes || $mode == all ]]; then
+configured() { "$python_bin" -c 'import sys; from clir_benchmark.config import load_config; print("\n".join(getattr(load_config(sys.argv[1]), sys.argv[2])))' "$config" "$1"; }
+if (( ! ${#corpora[@]} )); then mapfile -t corpora < <(configured datasets); fi
+if (( ! ${#baselines[@]} )); then
+    case "$mode" in
+        bm25|dense) baselines=("$mode") ;;
+        *) mapfile -t baselines < <(configured baselines) ;;
+    esac
+fi
+has_baseline() { local b; for b in "${baselines[@]}"; do [[ $b != "$1" ]] || return 0; done; return 1; }
+case "$mode" in
+    bm25|dense) [[ ${#baselines[@]} == 1 && ${baselines[0]} == "$mode" ]] || fail "Conflicting --baseline and stage $mode" ;;
+esac
+if (( ${#models[@]} )) && ! has_baseline dense; then fail '--model requires the dense baseline'; fi
+if [[ $mode != chunks ]] && has_baseline dense; then
     roster=$("$python_bin" -c 'import sys, yaml; print("\n".join(yaml.safe_load(open(sys.argv[1]))["models"]))' "$config")
     if (( ! ${#models[@]} )); then mapfile -t models <<< "$roster"; fi
     for model in "${models[@]}"; do grep -Fxq -- "$model" <<< "$roster" || fail "Unconfigured model $model"; done
@@ -219,8 +271,8 @@ for corpus in "${corpora[@]}"; do
 done
 if [[ $mode != chunks ]]; then
     for corpus in "${corpora[@]}"; do
-        if [[ $mode != dense ]]; then queue_stage bm25 "$corpus" '' "${parents[$corpus]}" yes; fi
-        if [[ $mode != bm25 ]]; then
+        if has_baseline bm25; then queue_stage bm25 "$corpus" '' "${parents[$corpus]}" yes; fi
+        if has_baseline dense; then
             for model in "${models[@]}"; do queue_stage dense "$corpus" "$model" "${parents[$corpus]}" yes; done
         fi
     done

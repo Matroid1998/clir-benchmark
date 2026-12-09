@@ -315,6 +315,42 @@ bash scripts/submit_shared_indexes.sh chunks
 bash scripts/submit_shared_indexes.sh indexes
 ```
 
+### Updating the chemistry indexes on Narval
+
+The December 9 chemistry campaign searches all 709,308 publications in the
+pinned release, including the six `corpus_added_jev_exact` shards. Stage the
+eleven `data/corpus/*.parquet` files, `report.json`, and `manifest.json`
+under `inputs/chemistry/` in the new campaign. Verify the shard hashes against
+the pinned release manifest. The staged checkout goes in `project/`, with
+the original Narval PyICU package available under `python-deps/`.
+[Chemistry configuration](configs/verified-20261209-chemistry-indexes.yaml)
+
+```bash
+export CLIR_SHARED_RUN="$SCRATCH/clir-benchmark/runs/narval-20261209-chemistry-indexes"
+cd "$CLIR_SHARED_RUN/project"
+bash scripts/submit_shared_indexes.sh all --config configs/verified-20261209-chemistry-indexes.yaml
+```
+
+`prior_index_campaign` selects the read-only control campaign. Override it
+with `--prior-campaign PATH`. Incremental preparation uses current metadata,
+translation pairs, and edition membership. It reuses boundaries for matching
+source text and identities. BM25 reuses postings and updates language and term
+statistics over the full current collection. Dense jobs reuse document vectors
+and token audits by chunk ID and encode the remaining chunks per model.
+Index updates do not require question data or evidence mapping.
+
+Use `--baseline bm25` or `--baseline dense` with `all` or `indexes`, or
+repeat `--baseline` to enable both. Repeat `--model` to select individual
+encoders. The default selection comes from the campaign configuration. All
+selected backends share the same chunk boundaries. For comparisons with the
+November 19 control, use the same query cohort and retrieval settings and
+record the change in corpus membership. Each index manifest records reused,
+new, and retired chunks, prior build time, and current build time. Dense
+manifests also distinguish a cached delta from a newly encoded delta. Job IDs,
+dependencies, and validated artifact paths are under `job_status/`.
+
+### Shared chunk preparation details
+
 Install `uv sync --extra shared-chunks` for preparation. The configuration pins
 Narval's ICU 73.2. Set `chunking.icu_version` to the installed ICU version to
 run a different segmentation experiment. The ICU word iterator uses dictionaries

@@ -294,6 +294,22 @@ class CorpusStore:
             )
         ]
 
+    def reusable_chunks(self, unit: SourceUnit) -> list[Chunk] | None:
+        """Return boundaries only for identical inputs to source_chunks()."""
+        old = self.get_source(unit.id)
+        if old is None or (old.corpus, old.source_id, old.parent_id, old.language, old.text) != (
+            unit.corpus,
+            unit.source_id,
+            unit.parent_id,
+            unit.language,
+            unit.text,
+        ):
+            return None
+        chunks = self.chunks(unit)
+        if not chunks:
+            raise ValidationError(f"Prior source has no chunks: {unit.id}")
+        return chunks
+
     def has_chunks(self, source_unit_id: str) -> bool:
         return (
             self.db.execute(

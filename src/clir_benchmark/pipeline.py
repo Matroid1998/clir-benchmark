@@ -113,6 +113,7 @@ def prepare_corpus(
     chunker: Chunker | None = None,
     work_dir: Path | None = None,
     workers: int = 1,
+    prior_corpus: Path | None = None,
 ) -> Path:
     if type(workers) is not int or workers < 1:
         raise ValidationError("prepare-corpus requires at least one worker")
@@ -130,6 +131,11 @@ def prepare_corpus(
         chunker = chunker or make_chunker(config, token)
         chunk_policy = chunker.manifest
     chunking_hash = digest(chunk_policy)
+    prior_manifest = read_json(prior_corpus / "manifest.json") if prior_corpus else None
+    if prior_manifest and (
+        prior_manifest["corpus"] != corpus or digest(prior_manifest["chunking"]) != chunking_hash
+    ):
+        raise ValidationError("Prior corpus has an incompatible chunking policy or corpus name")
     reader = DatasetReader(config.datasets[corpus].corpus, token)
     started = time.perf_counter()
     with new_directory(destination) as staging, ExitStack() as work:
@@ -138,6 +144,10 @@ def prepare_corpus(
             temporary = Path(
                 work.enter_context(TemporaryDirectory(prefix=f"chunks-{corpus}-", dir=work_dir))
             )
+        prior_lookup = prior_corpus / "lookup.sqlite" if prior_corpus else None
+        if prior_lookup and work_dir is not None:
+            cached_dir = Path(work.enter_context(TemporaryDirectory(dir=work_dir)))
+            prior_lookup = Path(shutil.copyfile(prior_lookup, cached_dir / "lookup.sqlite"))
         with (
             CorpusStore(temporary / "lookup.sqlite", create=True) as store,
             ParquetSink(temporary / "sources.parquet", SOURCE_SCHEMA) as source_sink,
@@ -160,8 +170,17 @@ def prepare_corpus(
                     / chunking_hash
                 )
                 prepared = checkpointed_chunks(
-                    units, config, injected_chunker, chunking_hash, checkpoints, workers
+                    units,
+                    config,
+                    injected_chunker,
+                    chunking_hash,
+                    checkpoints,
+                    workers,
+                    prior_lookup,
                 )
+            elif prior_lookup:
+                previous = work.enter_context(CorpusStore(prior_lookup))
+                prepared = ((unit, previous.reusable_chunks(unit)) for unit in units)
             else:
                 prepared = ((unit, None) for unit in units)
             for unit, chunks in prepared:
@@ -208,6 +227,21 @@ def prepare_corpus(
                 "seconds": time.perf_counter() - started,
                 "versions": versions(),
             }
+            if prior_lookup:
+                store.db.execute(
+                    "ATTACH DATABASE ? AS prior", (prior_lookup.resolve().as_uri() + "?mode=ro",)
+                )
+                reused = store.db.execute(
+                    "SELECT COUNT(*) FROM chunks JOIN prior.chunks USING (id)"
+                ).fetchone()[0]
+                manifest["incremental"] = {
+                    "prior_corpus": str(prior_corpus),
+                    "prior_fingerprint": prior_manifest["corpus_fingerprint"],
+                    "prior_build_seconds": prior_manifest.get("seconds"),
+                    "reused": reused,
+                    "new": chunk_sink.count - reused,
+                    "retired": prior_manifest["chunk_count"] - reused,
+                }
         if work_dir is not None:
             copy_start = time.perf_counter()
             shutil.copytree(temporary, staging, dirs_exist_ok=True)
