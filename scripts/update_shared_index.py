@@ -72,7 +72,7 @@ def verify_chemistry_evidence(config: Config, dest: Path) -> Path:
     started = time.perf_counter()
     spans = prepare_verified_span_map(config, "chemistry")
     qa = config.datasets["chemistry"].qa
-    identity = {"span_map": spans.name, "qas": qa.identity(("qas",))}
+    identity = {"span_map": spans.name, "qas": qa.identity(("qas", "qa_pair_provenance"))}
     receipt = config.output_dir / "verified-qa" / "chemistry" / digest(identity)
     if receipt.is_dir():
         read_json(receipt / "manifest.json")
@@ -83,7 +83,7 @@ def verify_chemistry_evidence(config: Config, dest: Path) -> Path:
         raise ValidationError("Expected nonempty, unique verified question IDs")
     snippets = aliased = different_text = 0
     with CorpusStore(dest / "lookup.sqlite") as store:
-        matches = verified_overlap_matches(questions, store)
+        matches = verified_overlap_matches(questions, store, reader=reader)
         for q in questions:
             if not any(matches[q.id].values()):
                 raise ValidationError(f"Question has no supporting chunks: {q.id}")

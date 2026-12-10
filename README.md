@@ -427,6 +427,24 @@ benchmark CLI commands so that retrieval resolves the matching indexes.
 Keep the release, queries, retrieval models and chunk settings matched when
 measuring differences in ranking and indexing time.
 
+### Original-question retrieval on the December 10 chemistry corpus
+
+The [retrieval configuration](configs/verified-20261210-chemistry-retrieval.yaml)
+uses all 3,938 questions in QA revision `ed8c485d7f9ce0eff7f1f85dfce0cc625b719112`.
+It reuses the deduplicated corpus, BM25 postings and eight document embedding
+indexes from `narval-20261210-chemistry-pruned`. Evidence in a linked patent
+publication is checked against the question's published exact pair, the
+target edition and the quoted text. Each setting uses the same eligible
+questions and chunk judgments for BM25, dense and hybrid.
+
+The staged Narval campaign is
+`$SCRATCH/clir-benchmark/runs/narval-20261210-chemistry-retrieval-ed8c485d`.
+Its `artifacts/runs/chemistry` directory stores rankings, timings and reusable
+component candidates. The corresponding `artifacts/reports/chemistry`
+directories contain per-query scores, settings summaries and annotated rankings.
+The campaign archives results under the same campaign name in
+`/project/def-mahyarh/matroid/clir-benchmark/`.
+
 ### Shared chunk preparation details
 
 Install `uv sync --extra shared-chunks` for preparation. The configuration pins

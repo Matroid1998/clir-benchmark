@@ -297,7 +297,9 @@ def verified_query_from_row(row: dict, corpus: str) -> Query:
     )
 
 
-def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
+def verified_overlap_matches(
+    queries: list[Query], store: CorpusStore, *, reader: DatasetReader | None = None
+) -> dict:
     """Validate source quotations once and label all positive-length chunk intersections."""
 
     @lru_cache(maxsize=24)
@@ -313,6 +315,24 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
             )
         )
         return unit, indexed, alias, bounds
+
+    @lru_cache(maxsize=1)
+    def chemistry_pairs():
+        pairs = {}
+        columns = [
+            "query_id",
+            "pair_id",
+            "pair_verdict",
+            "source_unit_id",
+            "source_publication_id",
+            "target_publication_id",
+            "source_language",
+        ]
+        for row in reader.read("qa_pair_provenance", columns=columns):
+            if row["query_id"] in pairs:
+                raise ValidationError(f"Ambiguous QA pair provenance for {row['query_id']}")
+            pairs[row["query_id"]] = row
+        return pairs
 
     result = {}
     for query in queries:
@@ -336,12 +356,36 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
                 or snippet.get("language") != language
                 or snippet.get("corpus_id") != unit.source_id
                 or snippet.get("config") != unit.metadata.get("configuration")
-                or (anchor["config"], anchor["corpus_id"])
-                != (snippet["config"], snippet["corpus_id"])
+                or anchor["config"] != snippet["config"]
             ):
                 raise ValidationError(
                     f"{query.id}: evidence edition or anchor mismatch in {unit_id}"
                 )
+            pair_id = None
+            if anchor["corpus_id"] != unit.source_id:
+                pair = (
+                    chemistry_pairs().get(query.id)
+                    if query.corpus == "chemistry" and reader
+                    else None
+                )
+                # Backfilled evidence may use another language of the linked target publication.
+                # The edition, quotation and offsets are verified against that publication.
+                if (
+                    not pair
+                    or pair["pair_verdict"] != "exact"
+                    or query.source_unit_id != anchor["source_unit_id"]
+                    or (
+                        pair["source_unit_id"],
+                        pair["source_publication_id"],
+                        pair["source_language"],
+                    )
+                    != (anchor["source_unit_id"], anchor["corpus_id"], anchor["language"])
+                    or pair["target_publication_id"] != unit.source_id
+                ):
+                    raise ValidationError(
+                        f"{query.id}: unverified cross-publication evidence in {unit_id}"
+                    )
+                pair_id = required_string(pair, "pair_id", query.id)
             start, end = snippet.get("start"), snippet.get("end")
             if start is None and end is None:
                 starts = snippet.get("occurrence_starts")
@@ -378,6 +422,7 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
                             right,
                             {
                                 "anchor_id": snippet["anchor_id"],
+                                **({"pair_id": pair_id} if pair_id else {}),
                                 "snippet_start": pos,
                                 "snippet_end": stop,
                                 "is_original": snippet["is_original"],

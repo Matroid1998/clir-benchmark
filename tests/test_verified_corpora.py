@@ -333,3 +333,64 @@ def test_verified_relevance_chunk_overlaps_and_available_language_cohort(tmp_pat
     assert read_json(destination / "settings.json")["un__en__es"]["counts"] == {"dropped": 1}
     assert read_json(destination / "manifest.json")["selected_query_count"] == 1
     assert prepare_relevance(cfg, "un") == destination
+
+
+@pytest.mark.parametrize("linked_publication", ["B", "unrelated"])
+def test_chemistry_backfilled_evidence_requires_linked_publication(
+    tmp_path, chunker, linked_publication
+):
+    from conftest import query, source
+
+    from clir_benchmark.artifacts import CorpusStore
+    from clir_benchmark.verified_corpora import verified_overlap_matches
+
+    write_rows(
+        tmp_path,
+        "qa_pair_provenance",
+        [
+            dict(
+                query_id="q1",
+                pair_id="family-pair",
+                pair_verdict="exact",
+                source_unit_id="A_en",
+                source_publication_id="A",
+                source_language="en",
+                target_publication_id=linked_publication,
+                target_unit_id="B_de",
+                target_language="de",
+            )
+        ],
+    )
+    evidence = {}
+    with CorpusStore(tmp_path / "lookup.sqlite", create=True) as store:
+        for publication, lang, text in [("A", "en", "paint"), ("B", "fr", "peinture")]:
+            unit = replace(
+                source(f"{publication}_{lang}", text, lang, publication, "chemistry"),
+                metadata={"configuration": "corpus"},
+            )
+            store.add_source(unit)
+            for chunk in chunker.split(unit):
+                store.add_chunk(chunk)
+            evidence[lang] = [
+                dict(
+                    anchor_id="a",
+                    source_unit_id=unit.id,
+                    corpus_id=publication,
+                    config="corpus",
+                    language=lang,
+                    match_status="exact",
+                    is_original=lang == "en",
+                    start=0,
+                    end=len(text),
+                    text=text,
+                )
+            ]
+        q = query(corpus="chemistry", source_unit_id="A_en", evidence_all_languages=evidence)
+        if linked_publication != "B":
+            with pytest.raises(ValidationError, match="unverified cross-publication"):
+                verified_overlap_matches([q], store, reader=release_reader(tmp_path))
+        else:
+            (match,) = verified_overlap_matches([q], store, reader=release_reader(tmp_path))[q.id][
+                "fr"
+            ]
+            assert match.annotation["pair_id"] == "family-pair"

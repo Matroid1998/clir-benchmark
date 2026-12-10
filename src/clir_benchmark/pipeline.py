@@ -344,7 +344,9 @@ def prepare_relevance(config: Config, corpus: str, *, work_dir: Path | None = No
         result_id = "document_id" if document_mode else "chunk_id"
         associations = defaultdict(set)
         known_query_ids = {query.id for query in queries}
-        verified_matches = verified_overlap_matches(selected, store) if verified else {}
+        verified_matches = (
+            verified_overlap_matches(selected, store, reader=reader) if verified else {}
+        )
         raw_associations = () if verified else reader.read("source_qrels")
         if config.candidate_mode == "best-per-document":
             raw_associations = list(raw_associations)

@@ -6,7 +6,7 @@ base=${SCRATCH:?}/clir-benchmark
 run=${CLIR_RETRIEVAL_RUN:-$base/runs/narval-20261120-verified-retrieval}
 project=$run/project
 script=$project/scripts/submit_verified_retrieval.sh
-config=$project/configs/verified-20261120-retrieval.yaml
+config=${CLIR_RETRIEVAL_CONFIG:-$project/configs/verified-20261120-retrieval.yaml}
 state=$run/job_status
 mkdir -p "$state" "$run/logs"
 fingerprint=$(sha256sum "$config" | cut -c1-16)
