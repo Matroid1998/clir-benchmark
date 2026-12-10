@@ -148,6 +148,28 @@ def prepare_corpus(
         if prior_lookup and work_dir is not None:
             cached_dir = Path(work.enter_context(TemporaryDirectory(dir=work_dir)))
             prior_lookup = Path(shutil.copyfile(prior_lookup, cached_dir / "lookup.sqlite"))
+        rules = config.corpus_deduplication_rules(corpus)
+        selection = None
+        dedup_identity = {}
+        if rules:
+            from .patent_dedup import build_patent_dedup
+
+            additions = (
+                {
+                    row["_id"]
+                    for row in reader.read(config.deduplication_additions_config, columns=["_id"])
+                }
+                if config.deduplication_additions_config
+                else None
+            )
+            selection = build_patent_dedup(reader, rules=rules, added_publications=additions)
+            selection.write(temporary)
+            dedup_identity = {
+                "deduplication": {
+                    **config.corpus_deduplication_identity(corpus),
+                    "alias_fingerprint": selection.audit["fingerprint"],
+                }
+            }
         with (
             CorpusStore(temporary / "lookup.sqlite", create=True) as store,
             ParquetSink(temporary / "sources.parquet", SOURCE_SCHEMA) as source_sink,
@@ -157,10 +179,27 @@ def prepare_corpus(
             ) as pair_sink,
         ):
             language_counts = Counter()
+            indexed_language_counts = Counter()
             pairs = []
             duplicate_count = 0
             corpus_format = config.datasets[corpus].corpus_format
-            units = _corpus_units(reader, corpus, corpus_format, pair_sink, pairs)
+            if selection is not None:
+                store.add_edition_aliases(selection.aliases)
+
+            def indexable_units() -> Iterator[SourceUnit]:
+                nonlocal duplicate_count
+                for unit in _corpus_units(reader, corpus, corpus_format, pair_sink, pairs):
+                    if not store.add_source(unit):
+                        duplicate_count += 1
+                        continue
+                    source_sink.append(source_record(unit))
+                    language_counts[unit.language] += 1
+                    if source_sink.count % 1000 == 0:
+                        store.db.commit()
+                    if selection is None or unit.id not in selection.aliases:
+                        yield unit
+
+            units = indexable_units()
             if workers > 1:
                 checkpoints = (
                     config.output_dir
@@ -184,18 +223,19 @@ def prepare_corpus(
             else:
                 prepared = ((unit, None) for unit in units)
             for unit, chunks in prepared:
-                if not store.add_source(unit):
-                    duplicate_count += 1
-                    continue
-                source_sink.append(source_record(unit))
-                language_counts[unit.language] += 1
+                indexed_language_counts[unit.language] += 1
                 for chunk in chunker.split(unit) if chunks is None else chunks:
                     store.add_chunk(chunk)
                     chunk_sink.append(asdict(chunk))
-                if source_sink.count % 1000 == 0:
-                    store.db.commit()
             if source_sink.count == 0:
                 raise ValidationError(f"{corpus}: source corpus is empty")
+            if selection is not None and (
+                source_sink.count != selection.audit["raw_editions"]
+                or sum(indexed_language_counts.values()) != selection.audit["retained_editions"]
+            ):
+                raise ValidationError(
+                    "Prepared source membership disagrees with the duplicate audit"
+                )
             store.add_pairs(pairs)
             store.db.commit()
             # Fingerprint content and boundaries, not row order, source revision,
@@ -209,6 +249,7 @@ def prepare_corpus(
                     "corpus": corpus,
                     "chunking": chunk_policy,
                     "chunks_hash": content.hexdigest(),
+                    **dedup_identity,
                 }
             )
             manifest = {
@@ -226,7 +267,11 @@ def prepare_corpus(
                 "accepted_direct_pairs": len(set(pairs)),
                 "seconds": time.perf_counter() - started,
                 "versions": versions(),
+                **dedup_identity,
             }
+            if selection is not None:
+                manifest["indexed_source_count"] = sum(indexed_language_counts.values())
+                manifest["indexed_languages"] = dict(sorted(indexed_language_counts.items()))
             if prior_lookup:
                 store.db.execute(
                     "ATTACH DATABASE ? AS prior", (prior_lookup.resolve().as_uri() + "?mode=ro",)

@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .adapters import DatasetReader, required_string
 from .artifacts import CorpusStore
@@ -15,25 +16,58 @@ from .errors import ValidationError
 from .types import Chunk, Judgment, Match, Query, Setting, SourceUnit
 from .util import digest, hf_token, json_dumps, new_directory, read_json, write_json
 
+if TYPE_CHECKING:
+    from .patent_dedup import EditionAlias
 
-def map_support(row: dict, unit: SourceUnit, chunks: list[Chunk]) -> dict:
+
+def _indexed_span(
+    text: str,
+    start: int,
+    end: int,
+    original: SourceUnit,
+    indexed: SourceUnit,
+    alias: EditionAlias | None,
+) -> tuple[int, int]:
+    if (
+        type(start) is not int
+        or type(end) is not int
+        or not 0 <= start < end <= len(original.text)
+        or original.text[start:end] != text
+    ):
+        raise ValidationError(f"Evidence offsets or quotation mismatch in {original.id}")
+    if alias is None:
+        return start, end
+    left, right = alias.remap_span(start, end)
+    if not 0 <= left < right <= len(indexed.text) or indexed.text[left:right] != text:
+        raise ValidationError(f"Evidence offsets do not reproduce the quotation in {indexed.id}")
+    return left, right
+
+
+def map_support(
+    row: dict,
+    unit: SourceUnit,
+    chunks: list[Chunk],
+    *,
+    indexed: SourceUnit | None = None,
+    alias: EditionAlias | None = None,
+) -> dict:
     """Remap the release's exact source coordinates; keep partial hits distinct from positives."""
-    start, end = row["start"], row["end"]
+    indexed = unit if indexed is None else indexed
     if (
         row["match_status"] != "exact"
         or row["source_unit_id"] != unit.id
         or row["corpus_id"] != unit.source_id
         or row["language"] != unit.language
-        or type(start) is not int
-        or type(end) is not int
-        or not 0 <= start < end <= len(unit.text)
-        or unit.text[start:end] != row["text"]
     ):
         raise ValidationError(f"Evidence offsets do not match {row['query_id']} in {unit.id}")
+    start, end = _indexed_span(row["text"], row["start"], row["end"], unit, indexed, alias)
     ids, pieces = [], []
     covered_to = start
     for chunk in chunks:
-        if chunk.source_unit_id != unit.id or unit.text[chunk.start : chunk.end] != chunk.text:
+        if (
+            chunk.source_unit_id != indexed.id
+            or indexed.text[chunk.start : chunk.end] != chunk.text
+        ):
             raise ValidationError(f"Chunk source mismatch for {chunk.id}")
         left, right = max(start, chunk.start), min(end, chunk.end)
         if left < right:
@@ -65,6 +99,16 @@ def map_support(row: dict, unit: SourceUnit, chunks: list[Chunk]) -> dict:
             "end",
         )
     } | {
+        **(
+            {
+                "canonical_source_unit_id": indexed.id,
+                "canonical_corpus_id": indexed.source_id,
+                "canonical_start": start,
+                "canonical_end": end,
+            }
+            if alias is not None
+            else {}
+        ),
         "complete_chunk_ids": ids,
         "intersections": pieces,
     }
@@ -78,11 +122,16 @@ def prepare_verified_span_map(config: Config, corpus: str) -> Path:
     directory = config.corpus_dir(corpus)
     if not (directory / "manifest.json").is_file():
         raise ValidationError(f"Prepare the shared corpus before mapping spans for {corpus}")
-    fingerprint = read_json(directory / "manifest.json")["corpus_fingerprint"]
+    corpus_manifest = read_json(directory / "manifest.json")
     identity = {
         "schema": 1,
-        "corpus_fingerprint": fingerprint,
+        "corpus_fingerprint": corpus_manifest["corpus_fingerprint"],
         "qa": data.qa.identity(("evidence",)),
+        **(
+            {"deduplication": corpus_manifest["deduplication"]}
+            if "deduplication" in corpus_manifest
+            else {}
+        ),
     }
     dest = config.output_dir / "verified-spans" / corpus / digest(identity)
     if dest.is_dir():
@@ -104,7 +153,8 @@ def prepare_verified_span_map(config: Config, corpus: str) -> Path:
                 if key in seen:
                     raise ValidationError(f"Duplicate verified span {key}")
                 seen.add(key)
-                item = map_support(row, unit, store.chunks(unit))
+                indexed, alias = store.indexed_edition(unit)
+                item = map_support(row, unit, store.chunks(indexed), indexed=indexed, alias=alias)
                 complete = item["complete_chunk_ids"]
                 outcomes["contained" if complete else "split_across_chunks"] += 1
                 positives.update((row["query_id"], chunk) for chunk in complete)
@@ -255,12 +305,14 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
         unit = store.get_source(unit_id)
         if unit is None:
             raise ValidationError(f"Missing supporting edition {unit_id}")
+        indexed, alias = store.indexed_edition(unit)
         bounds = list(
             store.db.execute(
-                "SELECT id,start,end FROM chunks WHERE source_unit_id=? ORDER BY start", (unit_id,)
+                "SELECT id,start,end FROM chunks WHERE source_unit_id=? ORDER BY start",
+                (indexed.id,),
             )
         )
-        return unit, bounds
+        return unit, indexed, alias, bounds
 
     result = {}
     for query in queries:
@@ -274,7 +326,7 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
         for language, snippet in snippets:
             unit_id = required_string(snippet, "source_unit_id", query.id)
             text = required_string(snippet, "text", query.id)
-            unit, chunks = edition(unit_id)
+            unit, indexed, alias, chunks = edition(unit_id)
             anchor = anchors.get(snippet.get("anchor_id"))
             if (
                 not anchor
@@ -299,10 +351,11 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
                 starts = [start]
             else:
                 raise ValidationError(f"{query.id}: invalid evidence range in {unit_id}")
-            for pos in starts:
-                if type(pos) is not int or pos < 0 or unit.text[pos : pos + len(text)] != text:
-                    raise ValidationError(f"{query.id}: quotation mismatch in {unit_id} at {pos}")
-                stop = pos + len(text)
+            for original_pos in starts:
+                if type(original_pos) is not int:
+                    raise ValidationError(f"{query.id}: invalid occurrence in {unit_id}")
+                original_stop = original_pos + len(text)
+                pos, stop = _indexed_span(text, original_pos, original_stop, unit, indexed, alias)
                 covered = pos
                 for chunk_id, chunk_start, chunk_end in chunks:
                     if chunk_start >= stop:
@@ -318,9 +371,9 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
                             query.id,
                             chunk_id,
                             anchor["source_unit_id"],
-                            unit_id,
+                            indexed.id,
                             "evidence_all_languages",
-                            unit.text[left:right],
+                            indexed.text[left:right],
                             left,
                             right,
                             {
@@ -329,6 +382,16 @@ def verified_overlap_matches(queries: list[Query], store: CorpusStore) -> dict:
                                 "snippet_end": stop,
                                 "is_original": snippet["is_original"],
                                 "validation_status": snippet.get("validation_status"),
+                                **(
+                                    {
+                                        "original_source_unit_id": unit.id,
+                                        "original_corpus_id": unit.source_id,
+                                        "original_snippet_start": original_pos,
+                                        "original_snippet_end": original_stop,
+                                    }
+                                    if alias is not None
+                                    else {}
+                                ),
                             },
                         )
                     )

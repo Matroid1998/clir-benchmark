@@ -101,6 +101,16 @@ def test_full_current_index_with_only_delta_work(tmp_path, chunker, monkeypatch)
         ([], ["chunks-chemistry", "dense-chemistry-bge-m3"]),
         (["--baseline", "bm25"], ["chunks-chemistry", "bm25-chemistry"]),
         (
+            [
+                "--dedup-rule",
+                "language-text",
+                "--dedup-rule",
+                "whole-document",
+                "--verify-chemistry-evidence",
+            ],
+            ["chunks-chemistry", "dense-chemistry-bge-m3"],
+        ),
+        (
             ["--baseline", "bm25", "--baseline", "dense", "--model", "bge-m3"],
             ["chunks-chemistry", "bm25-chemistry", "dense-chemistry-bge-m3"],
         ),
@@ -126,7 +136,10 @@ def test_launcher_submits_only_selected_index_jobs(tmp_path, options, expected):
     (benchmark / "venv/bin/python").symlink_to(sys.executable)
     fixture_bin = tmp_path / "bin"
     fixture_bin.mkdir()
-    for name, body in {"squeue": "exit 0", "sbatch": "echo 123"}.items():
+    for name, body in {
+        "squeue": "exit 0",
+        "sbatch": 'echo "$CLIR_INDEX_DEDUP_OVERRIDE|$CLIR_VERIFY_CHEMISTRY_EVIDENCE" >> "$CLIR_SHARED_RUN/selections"; echo 123',
+    }.items():
         path = fixture_bin / name
         path.write_text("#!/bin/sh\n" + body + "\n")
         path.chmod(0o755)
@@ -159,3 +172,7 @@ def test_launcher_submits_only_selected_index_jobs(tmp_path, options, expected):
     ]
     assert [key for key, *_ in stages] == expected
     assert all(dep == "123" for _, _, dep, _ in stages[1:])
+    selection = (
+        "whole-document language-text|1" if "--verify-chemistry-evidence" in options else "|0"
+    )
+    assert (campaign / "selections").read_text().splitlines() == [selection] * len(expected)

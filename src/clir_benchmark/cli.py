@@ -20,6 +20,7 @@ from .comparison import compare_adore, compare_hyde, compare_translations
 from .config import (
     BASELINES,
     CANDIDATE_MODES,
+    DEDUPLICATION_RULES,
     QUESTION_LANGUAGE,
     RERANK_BASELINES,
     language_tag,
@@ -53,9 +54,17 @@ def retrieval_backend(baseline: str) -> str:
     )
 
 
-def _selection_arguments(command: argparse.ArgumentParser) -> None:
+def _selection_arguments(command: argparse.ArgumentParser, *, global_options: bool = False) -> None:
     # Suppressed defaults let these options work before or after the subcommand.
     command.add_argument("--candidate-mode", choices=CANDIDATE_MODES, default=argparse.SUPPRESS)
+    command.add_argument(
+        "--dedup-rule",
+        dest="global_dedup_rule" if global_options else "dedup_rule",
+        choices=(*DEDUPLICATION_RULES, "none"),
+        action="append",
+        default=argparse.SUPPRESS,
+        help="Select chemistry duplicate rules; repeat or use none for the control",
+    )
     command.add_argument("--selection-seed", type=int, default=argparse.SUPPRESS)
     command.add_argument(
         "--retrieval-unit", choices=("chunk", "document"), default=argparse.SUPPRESS
@@ -100,7 +109,7 @@ def parser() -> argparse.ArgumentParser:
         default="configs/benchmark.yaml",
         help="YAML configuration; relative paths resolve beside this file",
     )
-    _selection_arguments(result)
+    _selection_arguments(result, global_options=True)
     sub = result.add_subparsers(dest="command", required=True)
     validate = sub.add_parser(
         "validate",
@@ -396,7 +405,8 @@ def _query_generation(config, args) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
-        config = load_config(args.config)
+        dedup_rules = [*getattr(args, "global_dedup_rule", ()), *getattr(args, "dedup_rule", ())]
+        config = load_config(args.config, deduplication_rules=dedup_rules or None)
         if hasattr(args, "candidate_mode"):
             config = replace(config, candidate_mode=args.candidate_mode)
         if hasattr(args, "selection_seed"):
@@ -603,6 +613,7 @@ def main(argv: list[str] | None = None) -> int:
                 "candidate_mode": config.candidate_mode,
                 "retrieval_unit": config.retrieval_unit,
                 "baselines": list(config.baselines),
+                "deduplication_rules": list(config.deduplication_rules),
                 "evaluation_executed": False,
             }
             if args.inputs:

@@ -46,6 +46,11 @@ DOCUMENT_BASELINES = (
 )
 
 VERIFIED_OVERLAP_POLICY = "verified-multilingual-positive-character-overlap-v1"
+DEDUPLICATION_RULES = ("whole-document", "language-abstract", "language-text")
+DEDUPLICATION_LOOKUPS = {
+    "whole-document": "duplicate_documents",
+    "language-abstract": "duplicate_abstracts",
+}
 
 QWEN3_RERANKER_REVISION = "e61197ed45024b0ed8a2d74b80b4d909f1255473"
 
@@ -502,6 +507,8 @@ class Config:
     compact_chunk_rerank_cache: bool = False
     score_generation_refusals: bool = False
     prior_index_campaign: Path | None = None
+    deduplication_rules: tuple[str, ...] = ()
+    deduplication_additions_config: str | None = None
     read_only_artifact_roots: tuple[Path, ...] = ()
     translation: TranslationConfig = field(default_factory=TranslationConfig)
     hyde: HyDEConfig = field(default_factory=HyDEConfig)
@@ -512,8 +519,44 @@ class Config:
     adore: ADOREConfig = field(default_factory=ADOREConfig)
     reranker: RerankerConfig = field(default_factory=RerankerConfig)
 
+    def __post_init__(self) -> None:
+        rules = self.deduplication_rules
+        if not isinstance(rules, (tuple, list)) or any(r not in DEDUPLICATION_RULES for r in rules):
+            raise ValidationError(
+                f"deduplication_rules must be a list drawn from {DEDUPLICATION_RULES}"
+            )
+        if len(set(rules)) != len(rules):
+            raise ValidationError("deduplication_rules cannot contain duplicates")
+        if rules:
+            chemistry = self.datasets.get("chemistry")
+            if chemistry is None or chemistry.corpus_format != "verified-multilingual-v1":
+                raise ValidationError(
+                    "Deduplication requires a verified multilingual chemistry corpus"
+                )
+            if self.deduplication_additions_config not in (None, "corpus_added_family_ipc_c"):
+                raise ValidationError("Unknown deduplication_additions_config")
+        object.__setattr__(
+            self, "deduplication_rules", tuple(r for r in DEDUPLICATION_RULES if r in rules)
+        )
+
+    def corpus_deduplication_rules(self, corpus: str) -> tuple[str, ...]:
+        return self.deduplication_rules if corpus == "chemistry" else ()
+
+    def corpus_deduplication_identity(self, corpus: str) -> dict:
+        rules = self.corpus_deduplication_rules(corpus)
+        if not rules:
+            return {}
+        identity = {"schema": 1, "rules": rules}
+        if self.deduplication_additions_config:
+            identity["additions_config"] = self.deduplication_additions_config
+        return identity
+
     def corpus_source_identity(self, corpus: str) -> dict:
         data = self.datasets[corpus]
+        rules = self.corpus_deduplication_rules(corpus)
+        if rules:
+            lookups = tuple(DEDUPLICATION_LOOKUPS[r] for r in rules if r in DEDUPLICATION_LOOKUPS)
+            return data.corpus.identity(("corpus", *lookups))
         if (
             isinstance(self.chunking, SharedSentenceConfig)
             and data.corpus_format == "verified-multilingual-v1"
@@ -530,6 +573,7 @@ class Config:
             policy = shared_identity(self.chunking, self.model_registry)
         else:
             policy = asdict(self.chunking)
+        deduplication = self.corpus_deduplication_identity(corpus)
         return digest(
             {
                 "schema": 1,
@@ -541,6 +585,7 @@ class Config:
                     else {}
                 ),
                 "chunking": policy,
+                **({"deduplication": deduplication} if deduplication else {}),
             }
         )
 
@@ -597,7 +642,7 @@ def validate_retrieval_baselines(config: Config, baselines: tuple[str, ...] | No
             )
 
 
-def load_config(path: str | Path) -> Config:
+def load_config(path: str | Path, *, deduplication_rules: list[str] | None = None) -> Config:
     path = Path(path).resolve()
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -651,7 +696,18 @@ def load_config(path: str | Path) -> Config:
         if not isinstance(roots, list) or any(not isinstance(root, str) for root in roots):
             raise ValidationError("read_only_artifact_roots must be a list of paths")
         raw["read_only_artifact_roots"] = tuple(resolved(root) for root in roots)
-    for name in ("settings", "query_languages", "target_languages", "models", "baselines"):
+    if deduplication_rules is not None:
+        if "none" in deduplication_rules and deduplication_rules != ["none"]:
+            raise ValidationError("--dedup-rule none must be selected alone")
+        raw["deduplication_rules"] = [] if deduplication_rules == ["none"] else deduplication_rules
+    for name in (
+        "settings",
+        "query_languages",
+        "target_languages",
+        "models",
+        "baselines",
+        "deduplication_rules",
+    ):
         if name in raw:
             if not isinstance(raw[name], list):
                 raise ValidationError(f"{name} must be a list")

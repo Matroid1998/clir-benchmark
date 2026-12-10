@@ -349,6 +349,51 @@ new, and retired chunks, prior build time, and current build time. Dense
 manifests also distinguish a cached delta from a newly encoded delta. Job IDs,
 dependencies, and validated artifact paths are under `job_status/`.
 
+### IPC section C expansion and exact duplicate removal
+
+The IPC section C configuration pins the expanded release at
+`69a167661053d44e43e7ae375f345a3fd0b537b1`. Stage all 25 full-corpus shards,
+the `duplicate_documents` and `duplicate_abstracts` tables, and the published
+QA, evidence, source qrels, release manifest and report under
+`inputs/chemistry/`, preserving the release layout. The previous December 9
+campaign supplies reusable chunks, postings and vectors. [Campaign configuration](configs/verified-20261209-chemistry-ipc-c-indexes.yaml)
+
+```bash
+export CLIR_SHARED_RUN="$SCRATCH/clir-benchmark/runs/narval-20261209-chemistry-ipc-c-dedup"
+cd "$CLIR_SHARED_RUN/project"
+bash scripts/submit_shared_indexes.sh all \
+  --config configs/verified-20261209-chemistry-ipc-c-indexes.yaml \
+  --verify-chemistry-evidence
+```
+
+`deduplication_rules` defaults to an empty list. A configuration or repeated
+`--dedup-rule RULE` options can select any subset. The selected rules run on
+the **entire** chemistry corpus in this order:
+
+| Rule | What is indexed once |
+| --- | --- |
+| `whole-document` | All available language retrieval texts of a publication jointly, grouped by `full_retrieval_text_fingerprint`. |
+| `language-abstract` | One edition per matching `(language, abstract_sha256)`. Editions in other languages remain independently eligible. |
+| `language-text` | One edition per language and exact nonempty title-and-abstract retrieval text among remaining editions. |
+
+Each group keeps the lowest remaining publication ID. Source records retain
+the published IDs and metadata. An edition alias maps each suppressed edition
+to its indexed representative. `deduplication_additions_config: corpus_added_family_ipc_c`
+selects the 859,905 new publications for the duplicate audit. For each
+enabled lookup, the audit matches their `_id`s against `publication_id` and
+exports every member of the matching groups, including older publications.
+The prepared corpus includes `duplicate-audit.json`, `added-duplicate-members.parquet`,
+and `edition-aliases.parquet`. The optional `--verify-chemistry-evidence`
+checks the published QA evidence against the canonical chunks before the
+dependent index jobs can start. Use the same selection flags for separate
+`chunks` and `indexes` submissions.
+
+To compare with the full, undeduplicated release, use `--dedup-rule none`.
+Use the same control selection (or the same selected rules) in subsequent
+benchmark CLI commands so that retrieval resolves the matching indexes.
+Keep the release, queries, retrieval models and chunk settings matched when
+measuring differences in ranking and indexing time.
+
 ### Shared chunk preparation details
 
 Install `uv sync --extra shared-chunks` for preparation. The configuration pins

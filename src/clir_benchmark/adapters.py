@@ -25,11 +25,11 @@ class DatasetReader:
         self._files: list[str] | None = None
 
     def read(self, configuration: str, *, columns: list[str] | None = None) -> Iterator[dict]:
-        pattern = (
-            "data/train-*.parquet"
-            if configuration == "default"
-            else f"data/{configuration}/*.parquet"
-        )
+        patterns = {
+            "default": "data/train-*.parquet",
+            "corpus_added_family_ipc_c": "data/corpus/train-section-c-added-*.parquet",
+        }
+        pattern = patterns.get(configuration, f"data/{configuration}/*.parquet")
         if self.spec.local_dir:
             paths = sorted(Path(self.spec.local_dir).glob(pattern))
         else:

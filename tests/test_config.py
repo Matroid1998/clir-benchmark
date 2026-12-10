@@ -1,4 +1,6 @@
+import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import yaml
@@ -38,6 +40,85 @@ def test_dataset_structure_error_is_actionable(tmp_path):
 def test_default_config_never_loads_encoder(capsys):
     assert main(["--config", "configs/benchmark.yaml", "list-models"]) == 0
     assert "SapBERT" in capsys.readouterr().out
+
+
+def test_chemistry_deduplication_keys_use_only_selected_inputs(tmp_path):
+    raw = yaml.safe_load(Path("configs/verified-20261209-chemistry-ipc-c-indexes.yaml").read_text())
+    raw["datasets"]["chemistry"]["corpus"]["local_dir"] = str(tmp_path)
+    for name in ("corpus", "duplicate_documents", "duplicate_abstracts", "qas"):
+        directory = tmp_path / "data" / name
+        directory.mkdir(parents=True)
+        (directory / "train-0.parquet").write_bytes(name.encode())
+    path = tmp_path / "index.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    control = load_config(path, deduplication_rules=["none"])
+    assert control.corpus_deduplication_identity("chemistry") == {}
+    assert control.corpus_key("chemistry") == replace(
+        control, deduplication_additions_config=None
+    ).corpus_key("chemistry")
+    configs = [
+        load_config(path, deduplication_rules=options)
+        for options in (
+            ["none"],
+            ["whole-document"],
+            ["language-abstract"],
+            ["language-text"],
+            None,
+        )
+    ]
+    original = [config.corpus_key("chemistry") for config in configs]
+    assert len(set(original)) == len(configs)
+    assert original[-1] == load_config(
+        path, deduplication_rules=["language-text", "whole-document", "language-abstract"]
+    ).corpus_key("chemistry")
+    (tmp_path / "data/qas/train-0.parquet").write_bytes(b"other question cohort")
+    assert original == [config.corpus_key("chemistry") for config in configs]
+    (tmp_path / "data/duplicate_documents/train-0.parquet").write_bytes(b"different group")
+    assert [
+        key != config.corpus_key("chemistry") for key, config in zip(original, configs, strict=True)
+    ] == [False, True, False, False, True]
+    (tmp_path / "data/duplicate_abstracts/train-0.parquet").write_bytes(b"different memberships")
+    assert [
+        key != config.corpus_key("chemistry") for key, config in zip(original, configs, strict=True)
+    ] == [False, True, True, False, True]
+
+
+def test_chemistry_deduplication_cli_selection(capsys):
+    config = "configs/verified-20261209-chemistry-ipc-c-indexes.yaml"
+    assert main(["--config", config, "validate", "--dedup-rule", "none"]) == 0
+    assert json.loads(capsys.readouterr().out)["deduplication_rules"] == []
+    assert (
+        main(
+            [
+                "--config",
+                config,
+                "--dedup-rule",
+                "language-text",
+                "validate",
+                "--dedup-rule",
+                "whole-document",
+            ]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["deduplication_rules"] == [
+        "whole-document",
+        "language-text",
+    ]
+    assert (
+        main(
+            [
+                "--config",
+                config,
+                "validate",
+                "--dedup-rule",
+                "none",
+                "--dedup-rule",
+                "whole-document",
+            ]
+        )
+        == 2
+    )
 
 
 @pytest.mark.parametrize(

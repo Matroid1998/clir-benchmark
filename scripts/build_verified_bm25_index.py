@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import pyarrow.parquet as pq
 
 from clir_benchmark.artifacts import rows
-from clir_benchmark.config import BM25Config, load_config
+from clir_benchmark.config import DEDUPLICATION_RULES, BM25Config, load_config
 from clir_benchmark.errors import ValidationError
 from clir_benchmark.lexical import BM25Index, bm25_path, build_index
 from clir_benchmark.util import new_directory, read_json
@@ -43,11 +43,12 @@ def publish(source: Path, index: Path, bm25: BM25Config, fingerprint: str, chunk
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--dedup-rule", action="append", choices=(*DEDUPLICATION_RULES, "none"))
     parser.add_argument("--corpus", choices=("chemistry", "eurlex", "un"), required=True)
     parser.add_argument("--prior-artifacts", type=Path, required=True)
     parser.add_argument("--build-temp", type=Path, required=True, help="Node-local build directory")
     args = parser.parse_args()
-    config = load_config(args.config)
+    config = load_config(args.config, deduplication_rules=args.dedup_rule)
     corpus = config.corpus_dir(args.corpus)
     manifest = read_json(corpus / "manifest.json")
     fingerprint = manifest["corpus_fingerprint"]

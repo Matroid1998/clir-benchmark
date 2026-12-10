@@ -2,6 +2,8 @@
 # Run from the staged checkout on Narval. The default campaign fits the repo's
 # project/, inputs/, artifacts/ layout. CLIR_SHARED_RUN can override its path.
 # chunks | indexes | all | bm25 | dense [--corpus NAME]... [--model ALIAS]...
+# Repeat --dedup-rule to override the configuration or pass --dedup-rule none.
+# --verify-chemistry-evidence validates QA links in the incremental chemistry chunk job.
 # indexes, bm25 and dense require a completed or queued chunk job per corpus.
 # Use CLIR_INDEX_BUDGET_BYTES for the available campaign quota if below 2 TB.
 set -eo pipefail
@@ -21,20 +23,34 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python_bin="$benchmark_root/venv/bin/python"
 cd "$project"
+override_rules=()
 if [[ ${1:-} != --worker ]]; then
     args=()
+    CLIR_VERIFY_CHEMISTRY_EVIDENCE=0
     while (( $# )); do
         case "$1" in
             --prior-campaign) CLIR_PRIOR_CAMPAIGN=${2:?Missing prior campaign}; shift 2 ;;
             --config) config=${2:?Missing config path}; shift 2 ;;
+            --dedup-rule) override_rules+=("${2:?Missing deduplication rule}"); shift 2 ;;
+            --verify-chemistry-evidence) CLIR_VERIFY_CHEMISTRY_EVIDENCE=1; shift ;;
             *) args+=("$1"); shift ;;
         esac
     done
     set -- "${args[@]}"
+else
+    read -ra override_rules <<< "${CLIR_INDEX_DEDUP_OVERRIDE:-}"
 fi
 config=$(realpath "$config")
 export CLIR_SHARED_CONFIG="$config"
-cli=("$python_bin" -m clir_benchmark --config "$config")
+dedup_args=()
+CLIR_INDEX_DEDUP_OVERRIDE=""
+if (( ${#override_rules[@]} )); then
+    CLIR_INDEX_DEDUP_OVERRIDE=$("$python_bin" -c 'import sys; from clir_benchmark.config import load_config; print(" ".join(load_config(sys.argv[1], deduplication_rules=sys.argv[2:]).deduplication_rules) or "none")' "$config" "${override_rules[@]}")
+    read -ra override_rules <<< "$CLIR_INDEX_DEDUP_OVERRIDE"
+    for rule in "${override_rules[@]}"; do dedup_args+=(--dedup-rule "$rule"); done
+fi
+export CLIR_INDEX_DEDUP_OVERRIDE CLIR_VERIFY_CHEMISTRY_EVIDENCE
+cli=("$python_bin" -m clir_benchmark --config "$config" "${dedup_args[@]}")
 if [[ -z ${CLIR_PRIOR_CAMPAIGN:-} ]]; then
     CLIR_PRIOR_CAMPAIGN=$("$python_bin" -c 'import sys; from clir_benchmark.config import load_config; print(load_config(sys.argv[1]).prior_index_campaign or "")' "$config")
 fi
@@ -43,10 +59,13 @@ if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
     [[ -d $CLIR_PRIOR_CAMPAIGN/job_status && $CLIR_PRIOR_CAMPAIGN != "$run" ]] || fail 'Select a separate prior campaign with job receipts.'
 fi
 export CLIR_PRIOR_CAMPAIGN
+if [[ ${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0} == 1 && -z $CLIR_PRIOR_CAMPAIGN ]]; then
+    fail '--verify-chemistry-evidence requires incremental chemistry indexing'
+fi
 update=("$python_bin" scripts/update_shared_index.py)
 # Include executable sources to keep job receipts and active job names isolated
 # if a staged campaign changes. Complete immutable artifacts can still be reused.
-identity=$({ sha256sum "$config" "$script" scripts/{build_verified_bm25_index,update_shared_index}.py src/clir_benchmark/{*.py,models.yaml}; printf '%s\n' "$CLIR_PRIOR_CAMPAIGN"; } | sha256sum | cut -c1-16)
+identity=$({ sha256sum "$config" "$script" scripts/{build_verified_bm25_index,update_shared_index}.py src/clir_benchmark/{*.py,models.yaml}; printf '%s\n' "$CLIR_PRIOR_CAMPAIGN" "$CLIR_INDEX_DEDUP_OVERRIDE" "${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0}"; } | sha256sum | cut -c1-16)
 mkdir -p "$state" "$run/logs" "$run/artifacts"
 
 receipt_for() { printf '%s/%s-%s.done\n' "$state" "$1" "$identity"; }
@@ -113,7 +132,10 @@ if [[ ${1:-} == --worker ]]; then
     receipt=$(receipt_for "$key"); temp="$receipt.$SLURM_JOB_ID.tmp"
     export SQLITE_TMPDIR="${SLURM_TMPDIR:?Missing node-local scratch}"
     if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
-        update+=( "$stage" --config "$config" --prior-campaign "$CLIR_PRIOR_CAMPAIGN" --corpus "$corpus" --work-dir "$SLURM_TMPDIR" )
+        update+=( "$stage" --config "$config" --prior-campaign "$CLIR_PRIOR_CAMPAIGN" --corpus "$corpus" --work-dir "$SLURM_TMPDIR" "${dedup_args[@]}" )
+        if [[ $stage == chunks && $corpus == chemistry && ${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0} == 1 ]]; then
+            update+=(--verify-chemistry-evidence)
+        fi
     fi
     if [[ $stage == chunks && -n $CLIR_PRIOR_CAMPAIGN ]]; then
         export USE_TORCH=0
@@ -148,7 +170,7 @@ PY
                 if [[ -n $CLIR_PRIOR_CAMPAIGN ]]; then
                     artifact=$("${update[@]}")
                 else
-                    artifact=$("$python_bin" scripts/build_verified_bm25_index.py --config "$config" --corpus "$corpus" --build-temp "$SLURM_TMPDIR" --prior-artifacts "$run/artifacts")
+                    artifact=$("$python_bin" scripts/build_verified_bm25_index.py --config "$config" --corpus "$corpus" --build-temp "$SLURM_TMPDIR" --prior-artifacts "$run/artifacts" "${dedup_args[@]}")
                 fi
                 ;;
             dense)

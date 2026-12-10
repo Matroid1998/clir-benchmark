@@ -4,7 +4,7 @@ import sqlite3
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -12,6 +12,9 @@ import pyarrow.parquet as pq
 from .errors import ValidationError
 from .types import Chunk, Query, SourceUnit
 from .util import json_dumps, object_field
+
+if TYPE_CHECKING:
+    from .patent_dedup import EditionAlias
 
 SOURCE_SCHEMA = pa.schema(
     [
@@ -220,6 +223,12 @@ class CorpusStore:
             if not path.is_file():
                 raise ValidationError(f"Corpus is not prepared: {path}. Run prepare-corpus first.")
             self.db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        self._has_aliases = (
+            self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='edition_aliases'"
+            ).fetchone()
+            is not None
+        )
 
     def __enter__(self) -> CorpusStore:
         return self
@@ -249,6 +258,45 @@ class CorpusStore:
             "SELECT record FROM sources WHERE id=?", (source_unit_id,)
         ).fetchone()
         return SourceUnit(**object_field(found[0], "source")) if found else None
+
+    def add_edition_aliases(self, aliases: dict[str, EditionAlias]) -> None:
+        """Keep source-to-index references alongside original source records and direct pairs."""
+        self.db.execute(
+            "CREATE TABLE edition_aliases (source_id TEXT PRIMARY KEY, record TEXT NOT NULL) WITHOUT ROWID"
+        )
+        self.db.executemany(
+            "INSERT INTO edition_aliases VALUES (?,?)",
+            ((source_id, json_dumps(asdict(alias))) for source_id, alias in aliases.items()),
+        )
+        self._has_aliases = True
+
+    def edition_alias(self, source_id: str) -> EditionAlias | None:
+        if not self._has_aliases:
+            return None
+        found = self.db.execute(
+            "SELECT record FROM edition_aliases WHERE source_id=?", (source_id,)
+        ).fetchone()
+        if found is None:
+            return None
+        from .patent_dedup import EditionAlias
+
+        record = object_field(found[0], "edition_alias")
+        record["reasons"] = tuple(record["reasons"])
+        return EditionAlias(**record)
+
+    def indexed_edition(self, unit: SourceUnit) -> tuple[SourceUnit, EditionAlias | None]:
+        alias = self.edition_alias(unit.id)
+        if alias is None:
+            return unit, None
+        indexed = self.get_source(alias.canonical_edition_id)
+        if (
+            indexed is None
+            or indexed.language != unit.language
+            or indexed.corpus != unit.corpus
+            or indexed.source_id != alias.canonical_publication_id
+        ):
+            raise ValidationError(f"Invalid retrieval representative for {unit.id}")
+        return indexed, alias
 
     def variants(self, unit: SourceUnit) -> list[str]:
         if unit.corpus == "chemistry":
@@ -307,6 +355,9 @@ class CorpusStore:
             return None
         chunks = self.chunks(unit)
         if not chunks:
+            if self.edition_alias(unit.id) is not None:
+                # A formerly excluded edition can become canonical in a later release.
+                return None
             raise ValidationError(f"Prior source has no chunks: {unit.id}")
         return chunks
 
