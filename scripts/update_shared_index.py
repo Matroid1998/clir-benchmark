@@ -121,11 +121,16 @@ def main():
     parser.add_argument("--model")
     parser.add_argument("--dedup-rule", action="append", choices=(*DEDUPLICATION_RULES, "none"))
     parser.add_argument("--verify-chemistry-evidence", action="store_true")
+    parser.add_argument(
+        "--reuse-only", action="store_true", help="Require prior vectors for every chunk"
+    )
     parser.add_argument("--work-dir", type=Path, required=True)
     args = parser.parse_args()
     config = load_config(args.config, deduplication_rules=args.dedup_rule)
     if args.verify_chemistry_evidence and (args.stage != "chunks" or args.corpus != "chemistry"):
         parser.error("--verify-chemistry-evidence requires the chemistry chunks stage")
+    if args.reuse_only and args.stage != "dense":
+        parser.error("--reuse-only applies to the dense stage")
     campaign = args.prior_campaign or config.prior_index_campaign
     if not campaign:
         parser.error("Set prior_index_campaign or --prior-campaign")
@@ -147,7 +152,9 @@ def main():
         if not args.model:
             parser.error("dense requires --model")
         prior = prior_artifact(campaign, f"dense-{corpus}-{args.model}")
-        dest = extend_document_embeddings(config, corpus, args.model, prior)
+        dest = extend_document_embeddings(
+            config, corpus, args.model, prior, reuse_only=args.reuse_only
+        )
     else:
         source = config.corpus_dir(corpus)
         meta = read_json(source / "manifest.json")

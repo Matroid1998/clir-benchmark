@@ -41,13 +41,14 @@ def extend_document_embeddings(
     alias: str,
     prior: Path,
     *,
+    reuse_only: bool = False,
     encoder_factory: Callable = HuggingFaceEncoder,
 ) -> Path:
     source = config.corpus_dir(corpus)
     manifest = read_json(source / "manifest.json")
     spec = model_spec(config, alias)
     destination = embedding_path(config, corpus, spec, "document")
-    if destination.exists():
+    if destination.exists() and not reuse_only:
         return destination
     started = time.perf_counter()
     previous = read_json(prior / "manifest.json")
@@ -74,8 +75,14 @@ def extend_document_embeddings(
     chunk_file = source / "chunks.parquet"
     count = manifest["chunk_count"]
     missing = sum(row["id"] not in ordinal for row in rows(chunk_file, ["id"]))
+    if reuse_only and missing:
+        raise ValidationError(
+            f"--reuse-only: {missing:,} current chunks lack prior vectors for {alias}"
+        )
     if missing != manifest["incremental"]["new"]:
         raise ValidationError("Prior vector coverage disagrees with corpus reconciliation")
+    if destination.exists():
+        return destination
 
     delta = (
         config.output_dir / "incremental-document-vectors" / digest([destination.name, prior.name])
@@ -171,6 +178,7 @@ def extend_document_embeddings(
                 },
                 "incremental": {
                     "prior_index": str(prior),
+                    "reuse_only": reuse_only,
                     "prior_fingerprint": old_fingerprint,
                     "prior_build_seconds": previous.get("seconds"),
                     "reused": count - missing,

@@ -60,8 +60,19 @@ def test_full_current_index_with_only_delta_work(tmp_path, chunker, monkeypatch)
             previous_calls.extend(texts)
             return super().encode(texts, kind)
 
+    def unexpected_encoder(*args):
+        pytest.fail("Reuse-only loaded an encoder")
+
+    with pytest.raises(ValidationError, match="2 current chunks lack prior vectors"):
+        extend_document_embeddings(
+            current, "eurlex", alias, base, reuse_only=True, encoder_factory=unexpected_encoder
+        )
     dense = extend_document_embeddings(current, "eurlex", alias, base, encoder_factory=TraceEncoder)
     assert previous_calls == ["modified", "extra"]
+    with pytest.raises(ValidationError, match="2 current chunks lack prior vectors"):
+        extend_document_embeddings(
+            current, "eurlex", alias, base, reuse_only=True, encoder_factory=unexpected_encoder
+        )
     assert (
         extend_document_embeddings(current, "eurlex", alias, base, encoder_factory=TraceEncoder)
         == dense
@@ -95,10 +106,39 @@ def test_full_current_index_with_only_delta_work(tmp_path, chunker, monkeypatch)
     assert file_digest(base / "vectors.npy") == base_vectors_hash
 
 
+def test_reuse_only_publishes_prior_vectors_for_surviving_chunks(tmp_path, chunker):
+    old, _ = fixture_config(tmp_path)
+    old = replace(old, runtime=replace(old.runtime, device="cuda", dtype="bfloat16"))
+    corpus = "eurlex"
+    alias = "bge-m3"
+    original = prepare_corpus(old, corpus, chunker=chunker)
+    prior = embed(old, corpus, alias, kind="document", encoder_factory=FixtureEncoder)["document"]
+    data = list(rows(tmp_path / "dataset/data/corpus/train-00000.parquet"))
+    write_rows(tmp_path / "dataset", "corpus", data[:1])
+    current = replace(old, output_dir=tmp_path / "pruned")
+    prepare_corpus(current, corpus, chunker=chunker, prior_corpus=original)
+
+    def unexpected_encoder(*args):
+        pytest.fail("Reuse-only loaded an encoder")
+
+    result = extend_document_embeddings(
+        current, corpus, alias, prior, reuse_only=True, encoder_factory=unexpected_encoder
+    )
+    vectors, audits, manifest = load_embeddings(result)
+    prior_vectors, prior_audits, previous = load_embeddings(prior)
+    assert audits == prior_audits[:1]
+    assert np.array_equal(vectors.view(np.uint32), prior_vectors[:1].view(np.uint32))
+    assert manifest["runtime"] == previous["runtime"]
+    inc = manifest["incremental"]
+    assert inc["reuse_only"] and inc["reused"] == 1 and inc["retired"] == 2
+    assert inc["new"] == 0 and inc["delta_path"] is None
+
+
 @pytest.mark.parametrize(
     ("options", "expected"),
     [
         ([], ["chunks-chemistry", "dense-chemistry-bge-m3"]),
+        (["--reuse-only"], ["chunks-chemistry", "dense-chemistry-bge-m3"]),
         (["--baseline", "bm25"], ["chunks-chemistry", "bm25-chemistry"]),
         (
             [
@@ -138,7 +178,11 @@ def test_launcher_submits_only_selected_index_jobs(tmp_path, options, expected):
     fixture_bin.mkdir()
     for name, body in {
         "squeue": "exit 0",
-        "sbatch": 'echo "$CLIR_INDEX_DEDUP_OVERRIDE|$CLIR_VERIFY_CHEMISTRY_EVIDENCE" >> "$CLIR_SHARED_RUN/selections"; echo 123',
+        "sbatch": (
+            'echo "$CLIR_INDEX_DEDUP_OVERRIDE|$CLIR_VERIFY_CHEMISTRY_EVIDENCE|$CLIR_INDEX_REUSE_ONLY" >> "$CLIR_SHARED_RUN/selections"\n'
+            'echo "$*" >> "$CLIR_SHARED_RUN/allocations"\n'
+            "echo 123"
+        ),
     }.items():
         path = fixture_bin / name
         path.write_text("#!/bin/sh\n" + body + "\n")
@@ -151,6 +195,8 @@ def test_launcher_submits_only_selected_index_jobs(tmp_path, options, expected):
         **os.environ,
         "SCRATCH": str(tmp_path),
         "CLIR_SHARED_RUN": str(campaign),
+        "CLIR_CPU_ACCOUNT": "cpu-account",
+        "CLIR_GPU_ACCOUNT": "gpu-account",
         "PATH": str(fixture_bin) + os.pathsep + os.environ["PATH"],
     }
     subprocess.run(
@@ -175,4 +221,14 @@ def test_launcher_submits_only_selected_index_jobs(tmp_path, options, expected):
     selection = (
         "whole-document language-text|1" if "--verify-chemistry-evidence" in options else "|0"
     )
-    assert (campaign / "selections").read_text().splitlines() == [selection] * len(expected)
+    reuse_only = "--reuse-only" in options
+    assert (campaign / "selections").read_text().splitlines() == [
+        f"{selection}|{int(reuse_only)}"
+    ] * len(expected)
+    for stage, args in zip(
+        expected, (campaign / "allocations").read_text().splitlines(), strict=True
+    ):
+        needs_gpu = stage.startswith("dense-") and not reuse_only
+        assert ("--gpus=" in args) == needs_gpu
+        assert ("--account=gpu-account" in args) == needs_gpu
+        assert ("--account=cpu-account" in args) == (not needs_gpu)

@@ -4,6 +4,7 @@
 # chunks | indexes | all | bm25 | dense [--corpus NAME]... [--model ALIAS]...
 # Repeat --dedup-rule to override the configuration or pass --dedup-rule none.
 # --verify-chemistry-evidence validates QA links in the incremental chemistry chunk job.
+# --reuse-only requests CPU dense jobs and requires all current chunks in the prior index.
 # indexes, bm25 and dense require a completed or queued chunk job per corpus.
 # Use CLIR_INDEX_BUDGET_BYTES for the available campaign quota if below 2 TB.
 set -eo pipefail
@@ -27,12 +28,14 @@ override_rules=()
 if [[ ${1:-} != --worker ]]; then
     args=()
     CLIR_VERIFY_CHEMISTRY_EVIDENCE=0
+    CLIR_INDEX_REUSE_ONLY=0
     while (( $# )); do
         case "$1" in
             --prior-campaign) CLIR_PRIOR_CAMPAIGN=${2:?Missing prior campaign}; shift 2 ;;
             --config) config=${2:?Missing config path}; shift 2 ;;
             --dedup-rule) override_rules+=("${2:?Missing deduplication rule}"); shift 2 ;;
             --verify-chemistry-evidence) CLIR_VERIFY_CHEMISTRY_EVIDENCE=1; shift ;;
+            --reuse-only) CLIR_INDEX_REUSE_ONLY=1; shift ;;
             *) args+=("$1"); shift ;;
         esac
     done
@@ -49,7 +52,7 @@ if (( ${#override_rules[@]} )); then
     read -ra override_rules <<< "$CLIR_INDEX_DEDUP_OVERRIDE"
     for rule in "${override_rules[@]}"; do dedup_args+=(--dedup-rule "$rule"); done
 fi
-export CLIR_INDEX_DEDUP_OVERRIDE CLIR_VERIFY_CHEMISTRY_EVIDENCE
+export CLIR_INDEX_DEDUP_OVERRIDE CLIR_VERIFY_CHEMISTRY_EVIDENCE CLIR_INDEX_REUSE_ONLY
 cli=("$python_bin" -m clir_benchmark --config "$config" "${dedup_args[@]}")
 if [[ -z ${CLIR_PRIOR_CAMPAIGN:-} ]]; then
     CLIR_PRIOR_CAMPAIGN=$("$python_bin" -c 'import sys; from clir_benchmark.config import load_config; print(load_config(sys.argv[1]).prior_index_campaign or "")' "$config")
@@ -62,10 +65,13 @@ export CLIR_PRIOR_CAMPAIGN
 if [[ ${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0} == 1 && -z $CLIR_PRIOR_CAMPAIGN ]]; then
     fail '--verify-chemistry-evidence requires incremental chemistry indexing'
 fi
+if [[ ${CLIR_INDEX_REUSE_ONLY:-0} == 1 && -z $CLIR_PRIOR_CAMPAIGN ]]; then
+    fail '--reuse-only requires a prior index campaign'
+fi
 update=("$python_bin" scripts/update_shared_index.py)
 # Include executable sources to keep job receipts and active job names isolated
 # if a staged campaign changes. Complete immutable artifacts can still be reused.
-identity=$({ sha256sum "$config" "$script" scripts/{build_verified_bm25_index,update_shared_index}.py src/clir_benchmark/{*.py,models.yaml}; printf '%s\n' "$CLIR_PRIOR_CAMPAIGN" "$CLIR_INDEX_DEDUP_OVERRIDE" "${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0}"; } | sha256sum | cut -c1-16)
+identity=$({ sha256sum "$config" "$script" scripts/{build_verified_bm25_index,update_shared_index}.py src/clir_benchmark/{*.py,models.yaml}; printf '%s\n' "$CLIR_PRIOR_CAMPAIGN" "$CLIR_INDEX_DEDUP_OVERRIDE" "${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0}" "${CLIR_INDEX_REUSE_ONLY:-0}"; } | sha256sum | cut -c1-16)
 mkdir -p "$state" "$run/logs" "$run/artifacts"
 
 receipt_for() { printf '%s/%s-%s.done\n' "$state" "$1" "$identity"; }
@@ -135,6 +141,9 @@ if [[ ${1:-} == --worker ]]; then
         update+=( "$stage" --config "$config" --prior-campaign "$CLIR_PRIOR_CAMPAIGN" --corpus "$corpus" --work-dir "$SLURM_TMPDIR" "${dedup_args[@]}" )
         if [[ $stage == chunks && $corpus == chemistry && ${CLIR_VERIFY_CHEMISTRY_EVIDENCE:-0} == 1 ]]; then
             update+=(--verify-chemistry-evidence)
+        fi
+        if [[ $stage == dense && ${CLIR_INDEX_REUSE_ONLY:-0} == 1 ]]; then
+            update+=(--reuse-only)
         fi
     fi
     if [[ $stage == chunks && -n $CLIR_PRIOR_CAMPAIGN ]]; then
@@ -273,7 +282,14 @@ queue_stage() {
     case "$stage" in
         chunks) resources=(--account="${CLIR_CPU_ACCOUNT:-def-mahyarh_cpu}" --cpus-per-task="${CLIR_CHUNK_CPUS:-8}" --mem="${CLIR_CHUNK_MEM:-40G}" --tmp="${CLIR_CHUNK_TMP:-160G}" --time="${CLIR_CHUNK_TIME:-7-00:00:00}") ;;
         bm25) resources=(--account="${CLIR_CPU_ACCOUNT:-def-mahyarh_cpu}" --cpus-per-task=1 --mem="${CLIR_BM25_MEM:-24G}" --tmp="${CLIR_BM25_TMP:-160G}" --time="${CLIR_BM25_TIME:-3-00:00:00}") ;;
-        dense) resources=(--account="${CLIR_GPU_ACCOUNT:-def-mahyarh_gpu}" --gpus="${CLIR_GPU:-a100:1}" --cpus-per-task=4 --mem="${CLIR_DENSE_MEM:-32G}" --time="${CLIR_DENSE_TIME:-7-00:00:00}") ;;
+        dense)
+            resources=(--cpus-per-task=4 --mem="${CLIR_DENSE_MEM:-32G}" --time="${CLIR_DENSE_TIME:-7-00:00:00}")
+            if [[ ${CLIR_INDEX_REUSE_ONLY:-0} == 1 ]]; then
+                resources+=(--account="${CLIR_CPU_ACCOUNT:-def-mahyarh_cpu}")
+            else
+                resources+=(--account="${CLIR_GPU_ACCOUNT:-def-mahyarh_gpu}" --gpus="${CLIR_GPU:-a100:1}")
+            fi
+            ;;
     esac
     if [[ -n $dependency ]]; then resources+=(--dependency="afterok:$dependency" --kill-on-invalid-dep=yes); fi
     JOB_ID=$(sbatch --parsable --job-name="$name" "${resources[@]}" --chdir="$project" --output="$run/logs/$key-%j.out" --error="$run/logs/$key-%j.err" "$script" --worker "$stage" "$corpus" "$model" "$identity")

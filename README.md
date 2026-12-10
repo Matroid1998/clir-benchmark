@@ -339,6 +339,13 @@ statistics over the full current collection. Dense jobs reuse document vectors
 and token audits by chunk ID and encode the remaining chunks per model.
 Index updates do not require question data or evidence mapping.
 
+For a release that only removes indexed chunks, pass `--reuse-only` to
+`scripts/submit_shared_indexes.sh`. Each dense job uses a CPU allocation,
+checks that every current chunk has a vector in the prior model index, and
+copies those vectors with their original encoding settings. A missing vector
+stops that model's job. Omit the flag to allow GPU encoding of new chunks.
+Use the same flag for both commands when submitting `chunks` and `indexes` separately.
+
 Use `--baseline bm25` or `--baseline dense` with `all` or `indexes`, or
 repeat `--baseline` to enable both. Repeat `--model` to select individual
 encoders. The default selection comes from the campaign configuration. All
@@ -387,6 +394,32 @@ and `edition-aliases.parquet`. The optional `--verify-chemistry-evidence`
 checks the published QA evidence against the canonical chunks before the
 dependent index jobs can start. Use the same selection flags for separate
 `chunks` and `indexes` submissions.
+
+### Current chemistry retrieval on Narval
+
+Use `$SCRATCH/clir-benchmark/runs/chemistry-current/project/configs/chemistry-current.yaml`
+as the CLI's `--config` for current chemistry retrieval. The campaign's
+`index-inventory.json` lists the BM25 and dense index paths and the counts
+of indexed, reused and retired chunks. Dated campaign configurations select
+specific releases for historical comparisons.
+
+The December 10 configuration pins the release with 1,093,359 publications
+and 4,000 verified questions. It uses the December 9 deduplicated campaign
+as the source for surviving document vectors and BM25 postings. To rebuild
+or verify this release from its staged campaign directory:
+
+```bash
+export CLIR_SHARED_RUN="$SCRATCH/clir-benchmark/runs/narval-20261210-chemistry-pruned"
+cd "$CLIR_SHARED_RUN/project"
+bash scripts/submit_shared_indexes.sh all \
+  --config configs/verified-20261210-chemistry-pruned-indexes.yaml \
+  --reuse-only
+```
+
+After the jobs finish, `scripts/verify_pruned_patent_indexes.py` accepts the
+same `--config` and `--removed-publications "$CLIR_SHARED_RUN/inputs/removed-publications.parquet"`.
+It checks the exact set of removed publication IDs, the surviving editions
+and their aliases, BM25 membership, and the ordered rows in every dense index.
 
 To compare with the full, undeduplicated release, use `--dedup-rule none`.
 Use the same control selection (or the same selected rules) in subsequent
