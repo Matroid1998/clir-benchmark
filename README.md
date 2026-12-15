@@ -194,7 +194,24 @@ Each job saves stage outcomes, errors, configuration, library versions, node and
 allocation metadata, and measured wall time. Scheduler CPU/GPU allocation time
 remains separate from model/retrieval timings and unpriced local compute.
 
-Run the local collector in a persistent local process to copy the campaign back:
+To keep just the final retrieval results on a laptop, pull the campaign's reports,
+comparisons, MTEB scores and Parquet runs. The run tables contain query IDs,
+retrieved IDs, ranks and scores. The annotated rankings in the reports also
+include query and retrieved text where available. For example, from the project root:
+
+```bash
+campaign=narval-20261120-transformed-retrieval
+mkdir -p "artifacts/$campaign/artifacts"
+rsync -rtm --exclude='.*' \
+  --include='/reports/***' --include='/comparisons/***' --include='/mteb/***' \
+  --include='/runs/' --include='/runs/*/' --include='/runs/*/*/' \
+  --include='/runs/*/*/run.parquet' --include='/runs/*/*/timings.parquet' \
+  --include='/runs/*/*/manifest.json' --include='/runs/*/*/traces.json' --exclude='*' \
+  "narval:/scratch/matroid/clir-benchmark/runs/$campaign/artifacts/" \
+  "artifacts/$campaign/artifacts/"
+```
+
+For a full local campaign copy, run the collector in a persistent local process:
 
 ```bash
 .venv/bin/python -m clir_benchmark.cluster_monitor \
@@ -444,6 +461,90 @@ component candidates. The corresponding `artifacts/reports/chemistry`
 directories contain per-query scores, settings summaries and annotated rankings.
 The campaign archives results under the same campaign name in
 `/project/def-mahyarh/matroid/clir-benchmark/`.
+
+### Reviewed December 13 Narval campaign
+
+The [reviewed configuration](configs/verified-20261213-retrieval.yaml) selects
+the original, translated and native HyDE queries for eight encoders. The
+chemistry review removed patents and EUR-Lex added articles and annexes, so
+the campaign searches all 3,938 and 3,991 questions respectively. All ten UN
+corpus shards match November. Search the 2,294 new UN questions and keep the
+1,698 older questions separate until aggregation.
+
+The release pins and selected IDs are recorded in `inputs/selection.json`.
+The UN input directory is a filtered mirror. Its published `manifest.json`
+describes the complete release, while the selection records the subset hashes.
+The expected eligible pairwise plus mixed counts are 12,757 for chemistry,
+19,852 for EUR-Lex and 15,859 for UN additions. An empty evidence list drops a
+setting only if no selected target language has a positive. Recorded generation
+refusals keep their original eligibility and receive an empty ranking.
+
+**Local staging.** Start with the completed December generation directory and a
+fresh campaign name. These commands package the verified Parquets, manifests,
+request and invocation records, then check the reviewed releases against the
+original questions. No generator is contacted.
+
+```bash
+campaign=narval-20261213-verified-retrieval
+work="artifacts/$campaign"
+remote="/scratch/matroid/clir-benchmark/runs/$campaign"
+.venv/bin/python scripts/stage_reviewed_inputs.py --root "$work" --package-generations
+.venv/bin/python scripts/stage_reviewed_inputs.py --root "$work"
+ssh narval "mkdir -p '$remote/project' '$remote/receipts' '$remote/generations/december' '$remote/logs' '$remote/job_status'"
+rsync -rtR --checksum --exclude=__pycache__ --exclude='*.pyc' \
+  src/clir_benchmark/ scripts/ configs/verified-20261213-retrieval.yaml pyproject.toml \
+  "narval:$remote/project/"
+(cd "$work" && sha256sum december.tar.gz receipts/december.sha256 > receipts/upload.sha256 &&
+  rsync -rtR --checksum december.tar.gz inputs/ receipts/{inputs,december,upload}.sha256 "narval:$remote/")
+```
+
+**Narval preparation and launch.** Use the staged project, the original
+November generation cache and the installed offline environment. The two
+commands ending in `--submit` and `launch` schedule work. The preview commands
+only inspect inputs and print the plan.
+
+```bash
+base="$SCRATCH/clir-benchmark"
+cd "$base/runs/narval-20261213-verified-retrieval"
+ln -s ../narval-20261119-shared-indexes/python-deps python-deps
+sha256sum -c receipts/upload.sha256 &&
+  tar -xzf december.tar.gz --no-same-owner -C generations/december &&
+  (cd generations/december && sha256sum --quiet -c ../../receipts/december.sha256) &&
+  sha256sum receipts/december.sha256 > receipts/december-verified.sha256
+sha256sum --quiet -c receipts/inputs.sha256 &&
+  sha256sum receipts/inputs.sha256 > receipts/inputs-verified.sha256
+cd project
+source "$base/env.sh"
+export PYTHONPATH="$PWD/src:$PWD/../python-deps" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+"$base/venv/bin/python" scripts/submit_reviewed_indexes.py
+bash scripts/submit_reviewed_retrieval.sh plan
+"$base/venv/bin/python" scripts/submit_reviewed_indexes.py --submit
+bash scripts/reviewed_campaign.sh launch
+```
+
+For a smaller campaign set `baselines` in its own config before staging.
+Use repeated `--baseline` options with `submit_reviewed_retrieval.sh plan`,
+`submit` or `resume` to select from prepared artifacts. Omitted parents must
+already have matching saved results. Each hybrid fuses the corresponding
+BM25 and dense top 1,000 lists. Each Qwen reranker scores its parent's top 100
+with the original question. Array dependencies use successful completion,
+matching individual encoder tasks wherever possible. There are no ADORE jobs.
+
+The launch command reuses recorded job IDs and successful task receipts on
+retry. Retry failed index jobs with the index command first. Let a partially
+failed array leave the queue before resuming it. See `job_status/reviewed-jobs.json`
+and `job_status/retrieval/submissions.tsv` under the campaign. Keep the deployed
+config and index code fixed throughout the run.
+
+The final CPU job writes `summary/settings.csv` and `summary/manifest.json`.
+The current cohort covers just the scheduled questions. Combined UN rows
+recompute scores over matching, disjoint per-query results, including historical
+BM25 rankings recovered without another search. Transformed rerankers have
+only new UN rows. Deltas compare query transformations to the same original
+retriever, reranking to its parent, hybrid to dense, and dense to BM25.
+Generation accounting deduplicates original request keys across settings and
+retrievers. Missing prices and times stay unknown. Pipeline latency is estimated
+from recorded generation times and amortized retrieval, encoding and reranking.
 
 ### Shared chunk preparation details
 

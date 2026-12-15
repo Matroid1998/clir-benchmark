@@ -1,5 +1,21 @@
-from clir_benchmark.rerank_cache import SQLitePairCache
+from clir_benchmark.rerank_cache import QueryPairCache, SQLitePairCache
 from clir_benchmark.util import digest
+
+
+def test_chunk_cache_bounds_fragments_and_preserves_measurements(tmp_path):
+    query = {"scoring": "fixture", "query": "q", "query_language": "fr"}
+    measurements = {}
+    for i in range(2 * QueryPairCache.MAX_FRAGMENTS + 3):
+        cache = QueryPairCache(tmp_path)
+        cache.activate(query)
+        for key, result in measurements.items():
+            assert cache.get(key, result["identity"]) == result
+        identity = {**query, "document": f"document {i}", "document_language": "en"}
+        result = {"identity": identity, "score": 0.7, "seconds_amortized": i * 0.25}
+        cache.put_batch([(digest(identity), result)])
+        measurements[digest(identity)] = result
+        cache.close()
+        assert len(list((tmp_path / digest(query)).glob("*.parquet"))) <= cache.MAX_FRAGMENTS
 
 
 def test_compact_cache_preserves_first_measurement_and_concurrent_attempts(tmp_path):

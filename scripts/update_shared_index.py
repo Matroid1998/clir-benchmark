@@ -4,6 +4,7 @@ import argparse
 import os
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -25,19 +26,56 @@ from clir_benchmark.verified_corpora import (
 )
 
 
+def check_release_hashes(config: Config, corpus: str) -> None:
+    """Verify the staged indexing inputs before preparing or accepting cached chunks."""
+    source = config.datasets[corpus].corpus
+    if not source.local_dir:
+        return
+    manifest = Path(source.local_dir) / "manifest.json"
+    if not manifest.is_file():
+        return
+    published = read_json(manifest)["files"]
+    current = config.corpus_source_identity(corpus)["files"]
+    tables = {Path(name).parent for name in current}
+    expected = {
+        name: details["sha256"]
+        for name, details in published.items()
+        if name.endswith(".parquet") and Path(name).parent in tables
+    }
+    if not current or expected != current:
+        raise ValidationError(f"{corpus} indexing shards differ from release manifest")
+
+
 def check_prepared_corpus(config: Config, corpus: str, dest: Path) -> None:
     manifest = read_json(dest / "manifest.json")
     local_dir = config.datasets[corpus].corpus.local_dir
     if local_dir and (Path(local_dir) / "report.json").is_file():
         report = read_json(Path(local_dir) / "report.json")
+        expected = report["configs"]["corpus"]
+        if corpus == "eurlex":
+            expected += report["configs"]["annexes"]
+        if corpus == "chemistry":
+            languages = report["language_editions"]
+        else:
+            # Legal reports count articles and annexes separately and do not
+            # include per-language edition totals. Read only their membership.
+            reader = DatasetReader(config.datasets[corpus].corpus)
+            tables = ("corpus", "annexes") if corpus == "eurlex" else ("corpus",)
+            languages = Counter(
+                lang
+                for table in tables
+                for row in reader.read(table, columns=["available_languages"])
+                for lang in row["available_languages"]
+            )
         with CorpusStore(dest / "lookup.sqlite") as store:
             publications, editions = store.db.execute(
                 "SELECT COUNT(DISTINCT source_id), COUNT(*) FROM sources"
             ).fetchone()
             if (
-                publications != report["configs"]["corpus"]
+                publications != expected
                 or editions != manifest["source_count"]
-                or manifest["languages"] != report["language_editions"]
+                or editions != sum(languages.values())
+                or manifest["languages"] != languages
             ):
                 raise ValidationError("Prepared source inventory differs from published release")
             if config.corpus_deduplication_rules(corpus):
@@ -137,6 +175,7 @@ def main():
     corpus = args.corpus
     base = prior_artifact(campaign, f"chunks-{corpus}")
     if args.stage == "chunks":
+        check_release_hashes(config, corpus)
         dest = prepare_corpus(
             config,
             corpus,

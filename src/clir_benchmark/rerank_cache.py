@@ -16,6 +16,10 @@ from .util import digest, json_dumps
 class QueryPairCache:
     """Share immutable score fragments on scratch. Hold at most one query lock."""
 
+    # Hundreds of parent rankings can contribute to a single question. Compact
+    # under the same lock used by all its readers, before scratch runs out of inodes.
+    MAX_FRAGMENTS = 12
+
     def __init__(self, root):
         self.root = root
         self.path = None
@@ -59,14 +63,20 @@ class QueryPairCache:
             if self.pending:
                 name = uuid.uuid4().hex
                 temp = self.path / (name + ".tmp")
+                prior = list(self.path.glob("*.parquet"))
+                compact = len(prior) >= self.MAX_FRAGMENTS
+                records = dict(self.existing) if compact else {}
+                records.update((key, json_dumps(value)) for key, value in self.pending.items())
                 table = pa.table(
-                    {
-                        "score_key": list(self.pending),
-                        "result_json": [json_dumps(value) for value in self.pending.values()],
-                    }
+                    {"score_key": list(records), "result_json": list(records.values())}
                 )
                 pq.write_table(table, temp, compression="zstd")
                 temp.replace(self.path / (name + ".parquet"))
+                # A crash after publication can leave duplicate keys, never a gap.
+                # Earlier immutable per-run pair_scores.parquet files are separate.
+                if compact:
+                    for fragment in prior:
+                        fragment.unlink()
         finally:
             self.lock.close()
             self.lock = self.path = None

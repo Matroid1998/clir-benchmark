@@ -1,0 +1,82 @@
+# Local QA mirrors contain only IDs added since verified-20261120-query-generation.yaml.
+# The campaign's cohort.json records the split and the full release checksums.
+version: 1
+output_dir: ../artifacts/verified-20261213-query-generation
+env_file: ../.env
+candidate_mode: all
+retrieval_unit: chunk
+baselines: [hybrid]
+datasets:
+  chemistry:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: fd157db8a31eecae50900d54e3cead2aed41d099
+      local_dir: ../artifacts/verified-20261213-query-generation/additions/chemistry
+    corpus:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: fd157db8a31eecae50900d54e3cead2aed41d099
+  eurlex:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/eurlex-generated-qa-verified-20261118
+      revision: fd0cdf88266115cc30e9fd913aa3e70685da8262
+      local_dir: ../artifacts/verified-20261213-query-generation/additions/eurlex
+    corpus:
+      repo_id: MehdiAstaraki/eurlex-generated-qa-verified-20261118
+      revision: fd0cdf88266115cc30e9fd913aa3e70685da8262
+  un:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/un-generated-qa-verified-20261118
+      revision: d5e5f9f831cc1021b5508c7dc8d6104c7f1e0489
+      local_dir: ../artifacts/verified-20261213-query-generation/additions/un
+    corpus:
+      repo_id: MehdiAstaraki/un-generated-qa-verified-20261118
+      revision: d5e5f9f831cc1021b5508c7dc8d6104c7f1e0489
+generation_cache_reuse:
+  translation_max_completion_tokens: [8192]
+  hyde_max_completion_tokens: [8192]
+query_generation:
+  input_mode: verified-qas
+  hyde_language_policy: question-language
+  record_refusals: true
+  corpus_languages:
+    chemistry: [de, en, es, fr, ja, ru, zh]
+    eurlex: [de, en, es, fr]
+    un: [ar, en, es, fr, ru, zh]
+  model_by_language:
+    ar: luna
+    de: haiku
+    en: haiku
+    es: haiku
+    fr: haiku
+    ja: qwen
+    ru: haiku
+    zh: qwen
+  models:
+    luna:
+      model: openai/gpt-5.6-luna
+      endpoint: &endpoint https://openrouter.ai/api/v1/chat/completions
+      api_key_env: OPENROUTER_API_KEY
+      request_options: &request
+        reasoning_effort: low
+        max_tokens: 16384
+        provider: {require_parameters: true}
+        usage: {include: true}
+      input_usd_per_million: 0.20
+      cached_input_usd_per_million: 0.02
+      output_usd_per_million: 1.20
+    haiku:
+      model: anthropic/claude-haiku-5.5
+      endpoint: *endpoint
+      api_key_env: OPENROUTER_API_KEY
+      request_options: *request
+      input_usd_per_million: 0.10
+      cached_input_usd_per_million: 0.01
+      output_usd_per_million: 0.50
+    qwen:
+      model: qwen/qwen3.8-27b
+      endpoint: *endpoint
+      api_key_env: OPENROUTER_API_KEY
+      request_options: *request

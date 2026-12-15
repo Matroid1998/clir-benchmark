@@ -1,0 +1,148 @@
+# Narval layout: <campaign>/project/configs, <campaign>/inputs, <campaign>/artifacts.
+version: 1
+output_dir: ../../artifacts
+# The UN QA mirror is the disjoint addition set. Its corpus remains byte-identical.
+read_only_artifact_roots:
+  - ../../../narval-20261119-shared-indexes/artifacts
+  - ../../../narval-20261210-chemistry-pruned/artifacts
+  - ../../../narval-20261119-verified-query-generation/artifacts
+  - ../../generations/december
+deduplication_rules: [whole-document, language-abstract, language-text]
+deduplication_additions_config: corpus_added_family_ipc_c
+candidate_mode: all
+retrieval_unit: chunk
+baselines:
+  - dense
+  - bm25
+  - hybrid
+  - translate-dense
+  - translate-bm25
+  - translate-hybrid
+  - hyde-dense
+  - hyde-bm25
+  - hyde-hybrid
+  - rerank-dense
+  - rerank-bm25
+  - rerank-hybrid
+  - rerank-translate-dense
+  - rerank-translate-bm25
+  - rerank-translate-hybrid
+  - rerank-hyde-dense
+settings: [pairwise, mixed]
+datasets:
+  chemistry:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: fd157db8a31eecae50900d54e3cead2aed41d099
+      local_dir: ../../inputs/chemistry
+    corpus:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: fd157db8a31eecae50900d54e3cead2aed41d099
+      local_dir: ../../inputs/chemistry
+  eurlex:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/eurlex-generated-qa-verified-20261118
+      revision: e0d63e14b4a22907d7bdbc62f86e39eccae35fc3
+      local_dir: ../../inputs/eurlex
+    corpus:
+      repo_id: MehdiAstaraki/eurlex-generated-qa-verified-20261118
+      revision: e0d63e14b4a22907d7bdbc62f86e39eccae35fc3
+      local_dir: ../../inputs/eurlex
+  un:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/un-generated-qa-verified-20261118
+      revision: a2db0bb8c18ecf40527b41fdba39664a586ea82c
+      local_dir: ../../inputs/un
+    corpus:
+      repo_id: MehdiAstaraki/un-generated-qa-verified-20261118
+      revision: 910ee8435bc4e5a41ccd5f913c30ebc1237eb130
+      local_dir: ../../../narval-20261119-shared-indexes/inputs/un
+models: &models
+  - embeddinggemma
+  - bge-m3
+  - qwen3-0.6B
+  - nomic-v2-moe
+  - granite-278m
+  - gte-multilingual-base
+  - arctic-embed-l-v2
+  - e5-large-instruct
+chunking:
+  boundary_policy: shared-sentences-v1
+  models: *models
+  icu_version: '73.2'
+  max_words: 200
+  overlap_words: 30
+  max_tokens: null
+bm25:
+  k1: 1.2
+  b: 0.75
+  analyzer: unicode-words-cjk-v1
+cache_hybrid_candidates: true
+hybrid:
+  candidate_k: 1000
+  rank_constant: 60
+  dense_weight: 1.0
+  bm25_weight: 1.0
+runtime:
+  device: cuda
+  dtype: bfloat16
+  batch_size: 16
+compact_chunk_rerank_cache: true
+reranker:
+  repo_id: Qwen/Qwen3-Reranker-0.6B
+  revision: e61197ed45024b0ed8a2d74b80b4d909f1255473
+  candidate_k: 100
+  max_length: 8192
+  batch_size: 16
+  device: cuda
+  dtype: bfloat16
+score_generation_refusals: true
+generation_cache_reuse:
+  translation_max_completion_tokens: [8192]
+  hyde_max_completion_tokens: [8192]
+query_generation:
+  input_mode: verified-qas
+  hyde_language_policy: question-language
+  record_refusals: true
+  corpus_languages:
+    chemistry: [de, en, es, fr, ja, ru, zh]
+    eurlex: [de, en, es, fr]
+    un: [ar, en, es, fr, ru, zh]
+  model_by_language:
+    ar: luna
+    de: haiku
+    en: haiku
+    es: haiku
+    fr: haiku
+    ja: qwen
+    ru: haiku
+    zh: qwen
+  models:
+    luna:
+      model: openai/gpt-5.6-luna
+      endpoint: &endpoint https://openrouter.ai/api/v1/chat/completions
+      api_key_env: OPENROUTER_API_KEY
+      request_options: &request
+        reasoning_effort: low
+        max_tokens: 16384
+        provider: {require_parameters: true}
+        usage: {include: true}
+      input_usd_per_million: 0.20
+      cached_input_usd_per_million: 0.02
+      output_usd_per_million: 1.20
+    haiku:
+      model: anthropic/claude-haiku-5.5
+      endpoint: *endpoint
+      api_key_env: OPENROUTER_API_KEY
+      request_options: *request
+      input_usd_per_million: 0.10
+      cached_input_usd_per_million: 0.01
+      output_usd_per_million: 0.50
+    qwen:
+      model: qwen/qwen3.8-27b
+      endpoint: *endpoint
+      api_key_env: OPENROUTER_API_KEY
+      request_options: *request
