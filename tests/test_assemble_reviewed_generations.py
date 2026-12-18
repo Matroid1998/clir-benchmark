@@ -18,6 +18,10 @@ assemble = runpy.run_path(str(ROOT / "scripts/assemble_reviewed_generations.py")
 
 @pytest.fixture
 def cohort(tmp_path, monkeypatch):
+    return make_cohort(tmp_path, monkeypatch, "un")
+
+
+def make_cohort(tmp_path, monkeypatch, corpus, *, refresh=False):
     def forbidden(*args, **kwargs):
         pytest.fail("offline assembly initialized an API client")
 
@@ -29,9 +33,9 @@ def cohort(tmp_path, monkeypatch):
     raw["read_only_artifact_roots"] = [str(previous), str(december)]
     raw["output_dir"] = "output"
     raw["baselines"] = ["translate-dense", "rerank-translate-hybrid", "hyde-bm25"]
-    raw["datasets"] = {"un": raw["datasets"]["un"]}
-    raw["datasets"]["un"]["qa"]["local_dir"] = "inputs"
-    raw["query_generation"]["corpus_languages"] = {"un": ["fr", "zh"]}
+    raw["datasets"] = {corpus: raw["datasets"][corpus]}
+    raw["datasets"][corpus]["qa"]["local_dir"] = "inputs"
+    raw["query_generation"]["corpus_languages"] = {corpus: ["fr", "zh"]}
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump(raw))
     config = load_config(config_path)
@@ -44,7 +48,7 @@ def cohort(tmp_path, monkeypatch):
         namespace = "hyde" if native else "translation"
         language = row["question_language"] if native else target
         route = output_model(config, language, getattr(config, namespace))
-        payload = (hyde if native else translation).request_payload(route, "un", row, language)
+        payload = (hyde if native else translation).request_payload(route, corpus, row, language)
         payload["max_tokens"] = limit
         key = digest(
             {
@@ -52,7 +56,7 @@ def cohort(tmp_path, monkeypatch):
                 "query_id": row["_id"],
                 "endpoint": route.endpoint,
                 "payload": payload,
-                **({"corpus": "un"} if native else {}),
+                **({"corpus": corpus} if native else {}),
             }
         )
         field = "hypothetical_document" if native else "translation"
@@ -83,12 +87,112 @@ def cohort(tmp_path, monkeypatch):
         return key
 
     ledger(previous, old, "zh", limit=8192, status="refused")
-    ledger(december, new, "fr")
+    retired_translation = ledger(december, new, "fr")
     ledger(december, {**new, "_id": "removed"}, "fr")
     retry = ledger(previous, old, QUESTION_LANGUAGE, limit=8192, status="failed")
     ledger(previous, old, QUESTION_LANGUAGE, parent=retry)
-    ledger(december, new, QUESTION_LANGUAGE)
-    return config_path, previous, december, tmp_path / "receipts/assembled.json"
+    retired_hyde = ledger(december, new, QUESTION_LANGUAGE)
+    if not refresh:
+        return config_path, previous, december, tmp_path / "receipts/assembled.json"
+
+    prior = tmp_path / "reviewed/artifacts"
+    raw["output_dir"] = str(prior)
+    config_path.write_text(yaml.safe_dump(raw))
+    receipt = prior.parent / "generations/assembled.json"
+    result = assemble(config_path, previous, december, receipt)
+    # Neither a different corpus nor deleted questions should be read on Lustre.
+    result["tables"].append({**result["tables"][0], "corpus": "un", "path": "unavailable"})
+    write_json(receipt, result)
+    (prior / "translation_requests" / f"{retired_translation}.json").unlink()
+    (prior / "hyde_requests" / f"{retired_hyde}.json").unlink()
+    (prior / "translation_requests" / ("0" * 64 + ".json")).write_text("unrelated")
+    incoming = tmp_path / "fresh/generations/december"
+    added = {**new, "_id": "added", "question": "新的问题？"}
+    ledger(incoming, added, "fr")
+    ledger(incoming, added, QUESTION_LANGUAGE)
+    write_rows(tmp_path / "inputs", "qas", [old, added])
+    raw["output_dir"] = "fresh/artifacts"
+    raw["read_only_artifact_roots"] = [str(prior), str(incoming)]
+    config_path.write_text(yaml.safe_dump(raw))
+    return config_path, prior, incoming, incoming.parent / "assembled.json"
+
+
+@pytest.fixture
+def refreshed(tmp_path, monkeypatch):
+    return make_cohort(tmp_path, monkeypatch, "chemistry", refresh=True)
+
+
+def test_campaign_reuses_only_retained_chemistry_and_predecessors(refreshed):
+    config_path, previous, _, receipt = refreshed
+    config = load_config(config_path)
+    result = assemble(*refreshed)
+    assert result == read_json(receipt) == assemble(*refreshed)
+    assert result["questions"] == {"chemistry": 2}
+    assert result["previous_receipt_sha256"] == file_digest(
+        previous.parent / "generations/assembled.json"
+    )
+    assert result["new_api_attempts"] == 0
+    assert result["requests"]["translation_requests"]["unique_ledgers"] == 2
+    assert result["requests"]["hyde_requests"]["unique_ledgers"] == 3
+    _, records, manifest = hyde.load_hyde(config, "chemistry", QUESTION_LANGUAGE)
+    assert [row["id"] for row in records] == ["added", "old"]
+    assert records[1]["api_cost_usd"] == 0.02 and records[1]["generation_seconds"] == 6
+    assert manifest["summary"]["api_attempts"] == 3
+    _, records, manifest = translation.load_translations(config, "chemistry", "zh")
+    assert records[1]["text"] is None and records[1]["api_cost_usd"] == 0.01
+    assert manifest["summary"]["provider_refused_count"] == 1
+
+
+@pytest.mark.parametrize("filename", ["manifest.json", "queries.parquet"])
+def test_campaign_checks_prior_table_and_manifest_digests(refreshed, filename):
+    _, previous, _, receipt = refreshed
+    next((previous / "translations").rglob(filename)).write_bytes(b"changed")
+    with pytest.raises(ValidationError, match="Prior generation checksum mismatch"):
+        assemble(*refreshed)
+    assert not receipt.exists()
+    result = assemble(*refreshed, baselines=["hyde-bm25"])
+    assert list(result["requests"]) == ["hyde_requests"]
+
+
+def test_campaign_missing_receipt_fails_closed(refreshed):
+    _, previous, _, receipt = refreshed
+    (previous.parent / "generations/assembled.json").unlink()
+    with pytest.raises(ValidationError, match="Missing prior generation receipt"):
+        assemble(*refreshed)
+    assert not receipt.exists()
+
+
+@pytest.mark.parametrize("failure", ["missing", "accounting", "checksum", "invalid_parent"])
+def test_campaign_verifies_prior_retry_ledgers(refreshed, failure):
+    _, previous, _, receipt = refreshed
+    parent = next(
+        p for p in (previous / "hyde_requests").glob("*.json") if read_json(p)["status"] == "failed"
+    )
+    if failure == "missing":
+        parent.unlink()
+        error = "Missing or corrupt cached request"
+    elif failure == "accounting":
+        data = read_json(parent)
+        data["attempts"][0]["seconds"] += 1
+        write_json(parent, data)
+        error = "Cached replay differs from prior generation"
+    elif failure == "invalid_parent":
+        write_json(parent, {**read_json(parent), "prior_request_keys": ["../outside"]})
+        error = "Invalid prior request keys"
+    else:
+        original = Path(read_json(previous.parent / "generations/assembled.json")["sources"][0])
+        checksums = original.parent / "transfer_receipts/transfer.sha256"
+        checksums.parent.mkdir()
+        checksums.write_text(
+            "".join(
+                f"{'0' * 64 if p.name == parent.name else file_digest(p)}  {p.relative_to(original)}\n"
+                for p in original.glob("hyde_requests/*.json")
+            )
+        )
+        error = "Request checksum mismatch"
+    with pytest.raises(ValidationError, match=error):
+        assemble(*refreshed, baselines=["hyde-dense"])
+    assert not receipt.exists()
 
 
 def test_replay_preserves_identity_refusal_and_retry_accounting(cohort):

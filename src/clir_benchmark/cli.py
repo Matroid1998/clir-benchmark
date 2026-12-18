@@ -69,6 +69,12 @@ def _selection_arguments(command: argparse.ArgumentParser, *, global_options: bo
     command.add_argument(
         "--retrieval-unit", choices=("chunk", "document"), default=argparse.SUPPRESS
     )
+    command.add_argument(
+        "--bm25-workers",
+        type=int,
+        default=argparse.SUPPRESS,
+        help="BM25 processes per query batch (default: bm25_workers or 1). Use the same count to select saved results for fusion, evaluation and reranking.",
+    )
     for method in ("translation", "hyde"):
         command.add_argument(
             f"--reuse-{method}-token-limit",
@@ -416,6 +422,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if hasattr(args, "retrieval_unit"):
             config = replace(config, retrieval_unit=args.retrieval_unit)
+        if hasattr(args, "bm25_workers"):
+            config = replace(config, bm25_workers=args.bm25_workers)
         cache_reuse = config.generation_cache_reuse
         if getattr(args, "no_generation_cache_reuse", False):
             if any(

@@ -1,4 +1,4 @@
-"""Validate December retrieval indexes and optionally submit the two incremental builds.
+"""Validate December retrieval indexes and optionally submit incremental builds.
 
 Run from the staged project with the Narval benchmark environment. By default
 this only checks staged inputs, previous receipts and index headers. --submit
@@ -145,7 +145,7 @@ def link_un(run: Path, prior: Path, artifacts: dict[str, Path], *, submit: bool)
             (state / f"{key}-{path.name[:16]}.done").write_text(f"{path}\n")
 
 
-def submit_build(run, path, prior, corpus, bm25, models):
+def submit_build(run, path, prior, corpus, bm25, models, *, large_refresh=False):
     command = [
         "bash",
         str(PROJECT / "scripts/submit_shared_indexes.sh"),
@@ -163,12 +163,12 @@ def submit_build(run, path, prior, corpus, bm25, models):
         command.extend(["--baseline", "dense"])
         for model in models:
             command.extend(["--model", model])
-    # Chunking and BM25 are CPU jobs. A newly canonical patent edition can
-    # require encoding even in a release that only removed publications.
+    # The December 17 refresh introduces over 690k indexable editions, including
+    # former aliases. Allow time to encode new chunks on each selected GPU.
     env = {**os.environ, "CLIR_SHARED_RUN": str(run)}
-    env.setdefault("CLIR_CHUNK_TIME", "04:00:00")
-    env.setdefault("CLIR_BM25_TIME", "03:00:00")
-    env.setdefault("CLIR_DENSE_TIME", "02:00:00")
+    env.setdefault("CLIR_CHUNK_TIME", "1-00:00:00" if large_refresh else "04:00:00")
+    env.setdefault("CLIR_BM25_TIME", "1-00:00:00" if large_refresh else "03:00:00")
+    env.setdefault("CLIR_DENSE_TIME", "2-00:00:00" if large_refresh else "02:00:00")
     output = subprocess.check_output(command, text=True, env=env)
     print(output, file=sys.stderr, end="")
     jobs = {}
@@ -186,13 +186,26 @@ def launch(path: Path, config: Config, corpora, bm25, models, *, submit=False):
     if config.output_dir != run / "artifacts" or not (bm25 or models):
         raise ValidationError("Select an index backend and a staged campaign artifacts directory")
     priors = {c: run.parent / PRIOR[c] for c in corpora}
+    chemistry_refresh = "chemistry" in priors and config.prior_index_campaign is not None
+    if chemistry_refresh:
+        if config.prior_index_campaign.resolve() == run.resolve():
+            raise ValidationError("Chemistry refresh requires a distinct prior campaign")
+        priors["chemistry"] = config.prior_index_campaign
     validated = {c: validate_prior(config, c, priors[c], bm25, models) for c in corpora}
     if "un" in corpora:
         link_un(run, priors["un"], validated["un"], submit=submit)
     result = {}
     for corpus in corpora:
         if submit and corpus != "un":
-            jobs = submit_build(run, path, priors[corpus], corpus, bm25, models)
+            jobs = submit_build(
+                run,
+                path,
+                priors[corpus],
+                corpus,
+                bm25,
+                models,
+                large_refresh=chemistry_refresh and corpus == "chemistry",
+            )
         else:
             jobs = dict.fromkeys(validated[corpus], None if submit else "planned")
         result[corpus] = {

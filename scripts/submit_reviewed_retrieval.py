@@ -4,8 +4,10 @@ From the deployed project use `bash scripts/submit_reviewed_retrieval.sh plan`,
 then `submit --after chemistry=ID --after eurlex=ID --after un=ID`. Each ID is a
 successful preparation gate for that corpus. Use `resume` for an interrupted
 submission or failed tasks. Repeat --corpus or --baseline to select a subset.
-Omitted parents must already have compatible saved artifacts. The workers
-only use saved translations, HyDE passages and document indexes.
+Omitted parents must already have compatible saved artifacts. --bm25-workers
+overrides the configured CPU worker count for search and selects matching
+artifacts in downstream stages. The workers only use saved translations,
+HyDE passages and document indexes.
 
 Each model keeps the same array index across stages. aftercorr links matching
 models, afterok gates all model lanes on shared lexical candidates. Evaluation
@@ -34,7 +36,8 @@ from clir_benchmark.translation import translation_languages
 from clir_benchmark.util import file_digest, read_json, write_json
 
 PROJECT = Path(__file__).resolve().parents[1]
-CONFIG = PROJECT / "configs/verified-20261213-retrieval.yaml"
+DEFAULT_CONFIG = Path("configs/verified-20261213-retrieval.yaml")
+CONFIG = PROJECT / DEFAULT_CONFIG
 BATCH = PROJECT / "scripts/submit_reviewed_retrieval.sh"
 MODES = tuple(b for b in BASELINES if "adore-" not in b)
 # CPU threads, memory in GiB, wall time, maximum concurrent elements of one array
@@ -47,6 +50,13 @@ RESOURCES = {
     "compare": (4, 80, "2-00:00:00", 3),
 }
 GPU = {"embed", "score"}
+
+
+def lexical_options(config, mode):
+    # Keep the legacy plan and receipts byte-compatible for single-worker runs.
+    if config.bm25_workers > 1 and mode.endswith(("bm25", "hybrid")):
+        return {"bm25_workers": config.bm25_workers}
+    return {}
 
 
 def atomic_json(path, value):
@@ -111,6 +121,7 @@ def plan_jobs(config, corpora):
                             "afterok": shared,
                             "aftercorr": matching,
                             "existing_parents": existing,
+                            **lexical_options(config, mode),
                         }
                     )
     jobs.sort(key=lambda job: list(RESOURCES).index(job["stage"]))
@@ -173,7 +184,13 @@ def run_lane(config, job, index):
         options["translation_language"] = language
     if "hyde-" in mode:
         options["hyde_language"] = language
-    result = {"corpus": corpus, "alias": alias, "baseline": mode, "language": language}
+    result = {
+        "corpus": corpus,
+        "alias": alias,
+        "baseline": mode,
+        "language": language,
+        **lexical_options(config, mode),
+    }
     logging.info("%s %s", stage, result)
     if stage == "embed":
         path = embed(config, corpus, alias, kind="query", **options)
@@ -203,12 +220,32 @@ def run_lane(config, job, index):
     return {**result, "run": str(run), "report": str(report), "comparison": comparison}
 
 
+def migrated_workers(state):
+    """Restore completed live cutovers without changing the frozen serial plan."""
+    overrides = {}
+    for path in (state / "bm25-workers").glob("*/race.json"):
+        race = read_json(path)
+        if race.get("winner") != "parallel":
+            continue
+        if race["plan"] != file_digest(state / "plan.json") or race["workers"] != 8:
+            raise ValidationError("Invalid BM25 rollout state")
+        for key in race["replacements"]:
+            overrides[key] = race["workers"]
+    return overrides
+
+
 def worker(config_path, config, state, key):
     plan = read_json(state / "plan.json")
     if file_digest(config_path) != plan["configuration_sha256"]:
         raise ValidationError("Retrieval configuration changed after submission")
-    config = replace(config, baselines=tuple(plan["baselines"]))
     job = next(j for j in plan["jobs"] if j["key"] == key)
+    config = replace(
+        config,
+        baselines=tuple(plan["baselines"]),
+        bm25_workers=migrated_workers(state).get(key, job.get("bm25_workers", 1)),
+    )
+    if job["stage"] == "bm25" and config.bm25_workers > int(os.getenv("SLURM_CPUS_PER_TASK", 1)):
+        raise ValidationError("BM25 workers exceed allocated SLURM_CPUS_PER_TASK")
     index = int(os.environ["SLURM_ARRAY_TASK_ID"])
     path = receipt(state, job, index)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -222,6 +259,10 @@ def worker(config_path, config, state, key):
 def submit_array(config_path, logs, job, dependency):
     stage, key, count = job["stage"], job["key"], len(job["aliases"])
     cpus, memory, walltime, limit = RESOURCES[stage]
+    if job.get("migrated"):
+        limit = 8
+    if stage == "bm25":
+        cpus = job.get("bm25_workers", 1)
     account = "gpu" if stage in GPU else "cpu"
     args = [
         "sbatch",
@@ -243,10 +284,10 @@ def submit_array(config_path, logs, job, dependency):
         args.append("--tmp=160G")
     if dependency:
         args.extend([f"--dependency={dependency}", "--kill-on-invalid-dep=yes"])
-    args.append(
-        "--wrap="
-        + shlex.join(["bash", str(BATCH), "worker", "--config", str(config_path), "--key", key])
-    )
+    command = ["bash", str(BATCH), "worker", "--config", str(config_path), "--key", key]
+    if stage == "bm25" and cpus > 1:
+        command = ["env", "CLIR_BM25_PARALLEL=1", *command]
+    args.append("--wrap=" + shlex.join(command))
     identifier = subprocess.check_output(args, text=True).strip().split(";")[0]
     if not identifier.isdecimal():
         raise ValidationError(f"Unexpected sbatch response {identifier!r}")
@@ -281,9 +322,16 @@ def schedule(config_path, state, logs, plan, gates, *, resume=False):
                 "A plan already exists. Use resume to avoid duplicate submissions."
             )
         if read_json(saved_plan) != plan:
-            raise ValidationError("Resume must use the same configuration, baselines and corpora")
+            raise ValidationError(
+                "Resume must use the same configuration, baselines, corpora and BM25 workers"
+            )
     elif resume:
         raise ValidationError("No prior submission to resume")
+    if resume and any(
+        not read_json(path).get("winner") for path in (state / "bm25-workers").glob("*/race.json")
+    ):
+        raise ValidationError("Resolve active BM25 replacements before resuming the campaign")
+    overrides = migrated_workers(state)
     if set(gates) != set(plan["corpora"]) or not all(g.isdecimal() for g in gates.values()):
         raise ValidationError("Supply one --after CORPUS=JOBID for each selected corpus")
     completed = completed_gates(gates)
@@ -320,6 +368,8 @@ def schedule(config_path, state, logs, plan, gates, *, resume=False):
         if not parents and gates[corpus] not in completed:
             deps.append("afterok:" + gates[corpus])
         dependency = ",".join(deps)
+        if key in overrides:
+            job = {**job, "bm25_workers": overrides[key], "migrated": True}
         identifier = submit_array(config_path, logs, job, dependency)
         identifiers[key] = identifier
         with ledger.open("a") as out:
@@ -334,22 +384,33 @@ def schedule(config_path, state, logs, plan, gates, *, resume=False):
     return final
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("plan", "submit", "resume", "worker"))
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--corpus", action="append")
     parser.add_argument("--baseline", action="append", choices=MODES)
+    parser.add_argument(
+        "--bm25-workers",
+        type=int,
+        help="CPU processes per BM25 search job (default: configured bm25_workers or 1)",
+    )
     parser.add_argument("--after", action="append", metavar="CORPUS=JOBID")
     parser.add_argument("--key", help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     config_path = args.config.resolve()
     config = load_config(config_path)
     campaign = config.output_dir.parent
     state = campaign / "job_status/retrieval"
     logs = campaign / "logs"
     if args.action == "worker":
+        if args.bm25_workers is not None:
+            parser.error("Workers use the BM25 allocation saved in the submission plan")
         return worker(config_path, config, state, args.key)
+    if args.bm25_workers is not None:
+        if args.bm25_workers < 1:
+            parser.error("--bm25-workers must be a positive integer")
+        config = replace(config, bm25_workers=args.bm25_workers)
     if args.baseline:
         config = replace(config, baselines=tuple(dict.fromkeys(args.baseline)))
     corpora = list(dict.fromkeys(args.corpus or config.datasets))

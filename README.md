@@ -546,6 +546,185 @@ Generation accounting deduplicates original request keys across settings and
 retrievers. Missing prices and times stay unknown. Pipeline latency is estimated
 from recorded generation times and amortized retrieval, encoding and reranking.
 
+### December 17 chemistry refresh
+
+The [chemistry retrieval configuration](configs/verified-20261217-chemistry-retrieval.yaml)
+pins the refreshed release, the eight previously evaluated encoders and the
+same 16 modes. The December 13 campaign supplies read-only indexes and request
+histories. Changed documents require a fresh search for all 4,000 questions.
+The new indexes keep 1,705,884 editions after deduplication. Removed editions
+are omitted, aliases are remapped and unchanged matching chunks can reuse
+postings and vectors. The 13,172 eligible pairwise and mixed evaluations use
+the refreshed evidence. Empty evidence for one language contributes no
+positive for that language.
+
+**Local preparation** uses the release alongside its published verification
+receipt in `../work/verified.json` relative to the release directory. The
+staging command checks the previous selection, the release checksums and all
+retained question texts and languages. It writes just the 593 additions to
+the [generation configuration's](configs/verified-20261217-chemistry-query-generation.yaml)
+QA directory and excludes the 531 retired IDs. Keep the campaign layout shown
+below. Use a fresh destination for a different mode selection.
+
+```bash
+campaign=narval-20261217-chemistry-retrieval
+work="artifacts/$campaign"
+remote="/scratch/matroid/clir-benchmark/runs/$campaign"
+cfg=configs/verified-20261217-chemistry-retrieval.yaml
+gen=artifacts/verified-20261217-query-generation
+.venv/bin/python scripts/stage_chemistry_refresh.py
+generate=(.venv/bin/python scripts/run_generation_shards.py
+  --config configs/verified-20261217-chemistry-query-generation.yaml
+  --state-dir "$gen/jobs" --workers 4 --shard-size 250 --record-refusals)
+"${generate[@]}" --plan
+ssh narval "mkdir -p '$remote'/{project,generations/december,artifacts,logs,job_status,receipts}"
+rsync -rtR --checksum --exclude=__pycache__ --exclude='*.pyc' \
+  src/clir_benchmark/ scripts/ "$cfg" pyproject.toml "narval:$remote/project/"
+(cd "$work" && rsync -rtR --checksum inputs/ receipts/inputs.sha256 "narval:$remote/")
+```
+
+**On Narval** verify the inputs before scheduling the index updates.
+The relevance job depends on shared chunks. It can run alongside BM25 and
+the eight dense index jobs.
+
+```bash
+set -e
+base="$SCRATCH/clir-benchmark"
+cd "$base/runs/narval-20261217-chemistry-retrieval"
+test -d python-deps || ln -s ../narval-20261119-shared-indexes/python-deps python-deps
+sha256sum --quiet -c receipts/inputs.sha256
+sha256sum receipts/inputs.sha256 > receipts/inputs-verified.sha256
+cd project
+source "$base/env.sh"
+export PYTHONPATH="$PWD/src:$PWD/../python-deps" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+cfg=configs/verified-20261217-chemistry-retrieval.yaml
+"$base/venv/bin/python" scripts/submit_reviewed_indexes.py --config "$cfg"
+bash scripts/submit_reviewed_retrieval.sh plan --config "$cfg"
+"$base/venv/bin/python" scripts/submit_reviewed_indexes.py --config "$cfg" --submit
+bash scripts/reviewed_campaign.sh relevance --config "$cfg"
+```
+
+**Local paid generation** can run during indexing. Only the command with
+`--run` makes API calls. It plans 3,558 translations, 593 identity outputs
+and 593 native-language HyDE passages. To select just one family add
+`--stage translate` or `--stage generate-hyde` to the generator array before
+planning, and select corresponding baselines in the retrieval config before
+staging. Review failed shard logs before using `--retry-failed` with
+`--run`. The offline steps verify table contents and retain request
+histories including retries, provider refusals, usage, prices and durations.
+
+```bash
+set -e
+"${generate[@]}" --run --retry-transient
+"${generate[@]}" --assemble
+.venv/bin/python scripts/stage_reviewed_inputs.py --package-generations \
+  --generation "$gen" --root "$work"
+(cd "$work" && rsync -rtR --checksum december.tar.gz \
+  receipts/{december,upload}.sha256 "narval:$remote/")
+```
+
+**Launch from Narval** after the generation upload. The offline assembly
+verifies and reuses retained questions from the prior campaign, including
+their original generation costs. A missing request stops assembly. The
+readiness check waits for successful assembly, relevance and indexing.
+The full run then uses 86 arrays for 297 result sets. Each translation
+language is evaluated separately. The summary uses the same control
+comparisons and latency estimates as the December 13 campaign above.
+
+```bash
+set -e
+cd "$SCRATCH/clir-benchmark/runs/narval-20261217-chemistry-retrieval"
+sha256sum -c receipts/upload.sha256
+tar -xzf december.tar.gz --no-same-owner -C generations/december
+(cd generations/december && sha256sum --quiet -c ../../receipts/december.sha256)
+sha256sum receipts/december.sha256 > receipts/december-verified.sha256
+cd project
+bash scripts/reviewed_campaign.sh launch --config configs/verified-20261217-chemistry-retrieval.yaml
+```
+
+The **EUR-Lex repair** is independent. In the December 13 campaign's
+`project` directory, `bash scripts/submit_reviewed_retrieval.sh resume`
+uses saved receipts to skip completed results. With the original 746 results
+present this schedules just the missing native HyDE BM25 task and its eight
+hybrids. Then `bash scripts/reviewed_campaign.sh summary` schedules the
+original 755-result summary after those hybrids. Neither command uses the
+refreshed chemistry inputs.
+
+### Multicore BM25
+
+Use the top-level YAML setting `bm25_workers: 8` or override it with
+`--bm25-workers 8`. The default of one preserves the previous serial run
+identities. The index, relevance data, translations, HyDE passages and dense
+results are shared. Keep the same worker count when selecting saved BM25
+results for evaluation, hybrid fusion, reranking and comparisons.
+
+For example, with a prepared campaign and its saved native-language HyDE passages,
+
+```bash
+cfg=configs/verified-20261217-chemistry-retrieval.yaml
+for n in 1 8; do
+  for stage in retrieve evaluate; do
+    python -m clir_benchmark --config "$cfg" "$stage" --corpus chemistry \
+      --baseline hyde-bm25 --hyde-language question-language --bm25-workers "$n"
+  done
+done
+```
+
+Run retrieval on a compute node with at least the requested CPUs. Each
+process opens its own read-only connection to one SQLite index. The parent
+writes the results in input order. Concurrency is bounded by the number of
+nonrefused queries in each batch (`runtime.query_batch_size`, default 16).
+Dense retrieval and fusion from cached candidates start no search workers.
+
+Compare rankings, retrieval metrics and total run seconds across worker
+counts. Per-query search seconds are amortized batch wall times. Count
+`batch_wall_seconds` once per setting and batch start when aggregating.
+A difference in throughput does not establish a difference in individual
+query latency. Mixed campaign summaries flag differences in worker count.
+No new generation calls are needed.
+
+For a fresh reviewed campaign set the worker count before launching or
+pass the override to `scripts/submit_reviewed_retrieval.sh` on plan, submit
+and resume. Only the BM25 searches request the extra CPUs.
+
+#### Existing Narval campaigns
+
+The December rollout uses a separate staged checkout and the original absolute
+config path. For each corpus the benchmark compares every score and ID for
+the first 1,000 results of 32 searches in two settings. It uses a single
+eight-core node, the same local index copy and alternating execution order.
+The following commands are explicit live operations. Run the benchmark
+inside an eight-CPU allocation with node-local scratch. Use the resulting
+receipt to start the rollout from the staged checkout.
+
+```bash
+campaign="$SCRATCH/clir-benchmark/runs/narval-20261217-chemistry-retrieval"
+cfg="$campaign/project/configs/verified-20261217-chemistry-retrieval.yaml"
+receipt="$campaign/receipts/chemistry.pilot.json"
+bash scripts/narval_bm25_workers.sh "$campaign" benchmark --corpus chemistry \
+  --config "$cfg" --output "$receipt"
+bash scripts/narval_bm25_workers.sh "$campaign" rollout start --corpus chemistry \
+  --config "$cfg" --pilot "$receipt"
+```
+
+The rollout only selects running single-core BM25 jobs with matching
+verified inputs and a measured pilot speedup. Each replacement searches
+from the beginning. Its output and verification records are independent of
+the original. A one-shot Slurm job keeps a completed original and stops
+redundant work. If the replacement wins, another job verifies its full
+coverage and checksums and queues the new downstream tasks and summary on
+hold before cancelling the superseded parent. It then publishes the winning
+receipt and releases the new tasks. Unaffected tasks keep their IDs.
+
+Inspect `job_status/retrieval/bm25-workers/<key>/race.json` and
+`verified.json` for both sets of IDs, the winning result and checksums.
+Repeating `rollout start` reuses registered jobs. An interrupted handoff can
+be retried with `rollout handoff --config "$cfg" --key "$key"` from the
+same staged wrapper. Finish any interrupted switch before resuming downstream
+work. For downstream retries use the staged launcher with the original
+configuration after all races have resolved. It restores the selected worker
+count for each branch from these records.
+
 ### Shared chunk preparation details
 
 Install `uv sync --extra shared-chunks` for preparation. The configuration pins

@@ -3,8 +3,10 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import tarfile
+from collections import Counter
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -12,7 +14,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from clir_benchmark.config import load_config
-from clir_benchmark.util import file_digest
+from clir_benchmark.generation import nullable_sum, provider_cost_usd, provider_refused, token_usage
+from clir_benchmark.hyde import hyde_summary
+from clir_benchmark.translation import translation_summary
+from clir_benchmark.util import digest, file_digest, read_json, write_json
 
 COUNTS = {
     "chemistry": (3938, 2391, 12757),
@@ -24,6 +29,130 @@ COUNTS = {
 def fetch(url):
     with urlopen(url, timeout=120) as response:
         return response.read()
+
+
+def request_work(attempts):
+    costs = [provider_cost_usd(a["response"]) for a in attempts]
+    usage = [token_usage(a["response"]) for a in attempts]
+    return {
+        "attempts": len(attempts),
+        "failed_attempts": sum(a["status"] == "failed" for a in attempts),
+        "provider_cost_usd": nullable_sum(costs),
+        "priced_subtotal_usd": sum(c for c in costs if c is not None),
+        "unpriced_attempts": costs.count(None),
+        "seconds": nullable_sum(a["seconds"] for a in attempts),
+        **{k: nullable_sum(u[k] for u in usage) for k in token_usage(None)},
+    }
+
+
+def request_history(source, family, row, seen):
+    """Visit every physical attempt once, including lower-budget predecessors."""
+    key = row["request_key"]
+    if key is None:
+        if row["status"] != "identity" or row["attempts"]:
+            raise ValueError("Missing generation request")
+        return []
+    attempts = []
+    pending = [key]
+    while pending:
+        item = pending.pop()
+        if not re.fullmatch("[0-9a-f]{64}", item) or item in seen:
+            raise ValueError(f"Invalid or duplicate request: {item}")
+        seen.add(item)
+        data = read_json(source / f"{family}_requests/{item}.json")
+        history = data["attempts"]
+        if (
+            data["request_key"] != item
+            or not history
+            or data["status"] != history[-1]["status"]
+            or any(a["status"] not in ("failed", "success") for a in history)
+        ):
+            raise ValueError(f"Incomplete request: {item}")
+        if item == key:
+            if row["status"] == "provider_refused":
+                if data["status"] != "failed" or not provider_refused(history[-1]["response"]):
+                    raise ValueError(f"Unverified refusal: {key}")
+            elif data["status"] != "success" or data["text"] != row["text"]:
+                raise ValueError(f"Response differs from generation: {key}")
+        attempts.extend(history)
+        pending.extend(data.get("prior_request_keys", []))
+    if len(attempts) != row["attempts"]:
+        raise ValueError(f"Inconsistent request history: {key}")
+    return attempts
+
+
+def generation_inventory(source, verified):
+    plan = read_json(verified.with_name("plan.json"))
+    if digest(plan) != verified.parent.name or not plan["lanes"]:
+        raise ValueError("Missing or changed generation plan")
+    cohort = read_json(source / "cohort.json")
+    corpora, files, histories, statuses, seen = {}, [], {}, {}, {}
+    for lane, row in zip(plan["lanes"], read_json(verified), strict=True):
+        corpus, language = lane["corpus"], lane["language"]
+        family = {"translate": "translation", "generate-hyde": "hyde"}[lane["stage"]]
+        translate = family == "translation"
+        folder = "translations" if translate else "hyde"
+        relative = Path(*Path(row["path"]).parts[-4:])
+        if (
+            lane["stage"] != row["stage"]
+            or lane["artifact"] != row["path"]
+            or relative.parts[:3] != (folder, corpus, language)
+            or ".." in relative.parts
+        ):
+            raise ValueError("Generation plan does not match the verified artifacts")
+        manifest = source / relative / "manifest.json"
+        table = source / relative / ("queries.parquet" if translate else "passages.parquet")
+        if file_digest(manifest) != row["manifest_sha256"]:
+            raise ValueError(f"Manifest changed: {manifest}")
+        metadata = read_json(manifest)
+        records = pq.read_table(table).to_pylist()
+        summary = translation_summary if translate else hyde_summary
+        fingerprint = "query_fingerprint" if translate else "passage_fingerprint"
+        ids = set(cohort[corpus]["added"])
+        if (
+            len(records) != len(ids)
+            or {r["id"] for r in records} != ids
+            or len(records) != lane["question_count"]
+            or len(records) != metadata["query_count"]
+            or metadata["input_fingerprint"] != lane["input_fingerprint"]
+            or metadata["prompt_fingerprint"] != lane["prompt_fingerprint"]
+            or metadata[fingerprint]
+            != digest([(r["id"], r["language"], r["text"]) for r in records])
+            or metadata["summary"] != summary(records)
+            or sum(r["request_key"] is not None for r in records) != lane["planned_calls"]
+        ):
+            raise ValueError(f"Invalid generation table: {table}")
+        item = corpora.setdefault(
+            corpus, dict(revision=cohort[corpus]["revision"], questions=len(ids))
+        )
+        stage = item.setdefault(family, {"tables": {}, "requests": 0})
+        if language in stage["tables"]:
+            raise ValueError("Duplicate generation table")
+        stage["tables"][language] = {
+            "file": str(table.relative_to(source)),
+            "sha256": file_digest(table),
+        }
+        stage["requests"] += lane["planned_calls"]
+        statuses.setdefault((corpus, family), Counter()).update(r["status"] for r in records)
+        attempts = histories.setdefault((corpus, family), [])
+        keys = seen.setdefault(family, set())
+        for r in records:
+            attempts.extend(request_history(source, family, r, keys))
+        files.extend([manifest, table])
+    for (corpus, family), attempts in histories.items():
+        corpora[corpus][family].update(
+            outputs=dict(statuses[corpus, family]), all_work=request_work(attempts)
+        )
+    for family, keys in seen.items():
+        files.extend(source / f"{family}_requests/{k}.json" for k in sorted(keys))
+        files.extend(sorted((source / f"{family}_invocations").glob("*.json")))
+    return files, {
+        "corpora": corpora,
+        "measurement": "Original request histories including retries. Seconds sum request durations, not wall time. Offline packaging makes no calls.",
+        "total_requests": plan["calls_before_cache_and_retries"],
+        "total_work": request_work([a for history in histories.values() for a in history]),
+        "verified_receipt": str(verified.relative_to(source)),
+    }
 
 
 def package_generations(source, root):
@@ -38,36 +167,21 @@ def package_generations(source, root):
         source / "generation-summary.json",
         verified,
         verified.with_name("plan.json"),
-        *source.glob("additions/*/data/qas/*.parquet"),
     ]
-    tables = {}
-    for row in json.loads(verified.read_text()):
-        # The original verification record may contain paths from another checkout.
-        path = Path(row["path"])
-        if path.parts[-4] not in {"translations", "hyde"}:
-            raise ValueError(f"Unexpected table location {path}")
-        folder = source.joinpath(*path.parts[-4:])
-        manifest = folder / "manifest.json"
-        if file_digest(manifest) != row["manifest_sha256"]:
-            raise ValueError(f"Manifest changed: {manifest}")
-        tables[folder] = manifest
-    if len(tables) != 20:
-        raise ValueError("Expected 17 translations and 3 HyDE tables")
-    files.extend(tables.values())
-    summary = json.loads((source / "generation-summary.json").read_text())
-    for corpus in summary["corpora"].values():
-        for family in ("translation", "hyde"):
-            for entry in corpus[family]["tables"].values():
-                table = source / entry["file"]
-                if table.parent not in tables or file_digest(table) != entry["sha256"]:
-                    raise ValueError(f"Unexpected generation: {table}")
-                tables.pop(table.parent)
-                files.append(table)
-    if tables:
-        raise ValueError("Incomplete December generation inventory")
-    for family in ("translation", "hyde"):
-        for suffix in ("requests", "invocations"):
-            files.extend(sorted((source / f"{family}_{suffix}").glob("*.json")))
+    artifacts, summary = generation_inventory(source, verified)
+    files.extend(artifacts)
+    for name in summary["corpora"]:
+        files.extend(sorted((source / "additions" / name / "data/qas").glob("*.parquet")))
+    report = source / "generation-summary.json"
+    if report.exists():
+        # Keep the historical timing and resume report from the original run.
+        previous = read_json(report)
+        for name, item in summary["corpora"].items():
+            for family in {"translation", "hyde"} & item.keys():
+                if previous["corpora"][name][family]["tables"] != item[family]["tables"]:
+                    raise ValueError("Generation summary differs from the verified tables")
+    else:
+        write_json(report, summary)
     receipts = root / "receipts"
     receipts.mkdir(exist_ok=True, parents=True)
     inventory = receipts / "december.sha256"

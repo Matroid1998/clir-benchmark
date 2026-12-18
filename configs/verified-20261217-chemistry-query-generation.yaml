@@ -1,0 +1,52 @@
+# Local mirror with just the 593 new chemistry questions.
+version: 1
+output_dir: ../artifacts/verified-20261217-query-generation
+env_file: ../.env
+candidate_mode: all
+retrieval_unit: chunk
+baselines: [translate-dense, hyde-dense]
+datasets:
+  chemistry:
+    corpus_format: verified-multilingual-v1
+    qa:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: f45180e0b0ef48bf051b6eabe3996627b5334441
+      local_dir: ../artifacts/verified-20261217-query-generation/additions/chemistry
+    corpus:
+      repo_id: MehdiAstaraki/google-patents-generated-qa-verified-20261118
+      revision: f45180e0b0ef48bf051b6eabe3996627b5334441
+generation_cache_reuse:
+  translation_max_completion_tokens: [8192]
+  hyde_max_completion_tokens: [8192]
+query_generation:
+  input_mode: verified-qas
+  hyde_language_policy: question-language
+  record_refusals: true
+  corpus_languages:
+    chemistry: [de, en, es, fr, ja, ru, zh]
+  model_by_language:
+    de: haiku
+    en: haiku
+    es: haiku
+    fr: haiku
+    ja: qwen
+    ru: haiku
+    zh: qwen
+  models:
+    haiku:
+      model: anthropic/claude-haiku-5.5
+      endpoint: &endpoint https://openrouter.ai/api/v1/chat/completions
+      api_key_env: OPENROUTER_API_KEY
+      request_options: &request
+        reasoning_effort: low
+        max_tokens: 16384
+        provider: {require_parameters: true}
+        usage: {include: true}
+      input_usd_per_million: 0.10
+      cached_input_usd_per_million: 0.01
+      output_usd_per_million: 0.50
+    qwen:
+      model: qwen/qwen3.8-27b
+      endpoint: *endpoint
+      api_key_env: OPENROUTER_API_KEY
+      request_options: *request

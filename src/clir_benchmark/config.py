@@ -518,8 +518,11 @@ class Config:
     )
     adore: ADOREConfig = field(default_factory=ADOREConfig)
     reranker: RerankerConfig = field(default_factory=RerankerConfig)
+    bm25_workers: int = 1
 
     def __post_init__(self) -> None:
+        if type(self.bm25_workers) is not int or self.bm25_workers < 1:
+            raise ValidationError("bm25_workers must be a positive integer")
         rules = self.deduplication_rules
         if not isinstance(rules, (tuple, list)) or any(r not in DEDUPLICATION_RULES for r in rules):
             raise ValidationError(

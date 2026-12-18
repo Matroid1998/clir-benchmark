@@ -6,8 +6,9 @@ import pytest
 
 from clir_benchmark.config import BM25Config, HybridConfig
 from clir_benchmark.errors import ValidationError
-from clir_benchmark.lexical import BM25Index, build_index, lexical_tokens
+from clir_benchmark.lexical import BM25Index, build_index, lexical_tokens, search_index
 from clir_benchmark.retrieval import reciprocal_rank_fusion
+from clir_benchmark.util import file_digest
 
 
 def test_multilingual_analyzer_is_explicit_and_has_no_stoplist():
@@ -94,6 +95,55 @@ def test_index_order_ties_empty_pool_and_query_repetition(tmp_path):
             assert list(index.search(["unknown", ""], ("zh",))) == [[], []]
             rankings.append(first)
     assert rankings[0] == rankings[1]
+
+
+def test_parallel_search_matches_serial_across_batches_and_settings(tmp_path):
+    records = [
+        {"id": f"a{i:04d}", "language": "en", "text": "alpha beta"} for i in reversed(range(1005))
+    ] + [
+        {"id": "b", "language": "en", "text": "beta"},
+        {"id": "c", "language": "fr", "text": "Café alpha"},
+        {"id": "d", "language": "zh", "text": "化学"},
+    ]
+    config = BM25Config(k1=1.6, b=0.25)
+    path = build_index(tmp_path / "index", records, "fixture", config)
+    before = file_digest(path / "index.sqlite")
+    with search_index(path, config) as serial, search_index(path, config, 2) as parallel:
+        for languages in [("en",), ("es",), ("fr", "zh", "en"), ("zh", "zh")]:
+            queries = ["alpha", "化", "x", "beta beta", "Cafe\u0301", "", "alpha"]
+            for k in (1000, 100, 1):
+                expected = list(serial.search(queries, languages, k=k))
+                assert list(parallel.search(iter(queries), languages, k=k)) == expected
+        assert list(parallel.search([], ("en",))) == []
+        with pytest.raises(ValidationError, match="positive integer"):
+            list(parallel.search([], ("en",), k=False))
+        with pytest.raises(ValidationError, match="queries must be strings"):
+            list(parallel.search(["beta", None, "alpha"], ("en",)))
+        assert list(parallel.search(["化"], ("zh",))) == list(serial.search(["化"], ("zh",)))
+    assert file_digest(path / "index.sqlite") == before
+
+
+def test_search_index_preflight_and_single_worker_skip_pool(tmp_path, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("unexpected process pool")
+
+    monkeypatch.setattr("clir_benchmark.lexical.ProcessPoolExecutor", forbidden)
+    config = BM25Config()
+    for invalid in (False, 0, -1, 1.5, "2"):
+        with (
+            pytest.raises(ValidationError, match="bm25_workers"),
+            search_index(tmp_path, config, invalid),
+        ):
+            pytest.fail("invalid worker count")
+    with (
+        pytest.raises(ValidationError, match="index is not prepared"),
+        search_index(tmp_path, config, 2),
+    ):
+        pytest.fail("missing index")
+    path = build_index(tmp_path / "index", [], "fixture", config)
+    with search_index(path, config) as serial:
+        assert isinstance(serial, BM25Index)
+        assert list(serial.search(["x"], ("fr",))) == [[]]
 
 
 @pytest.mark.parametrize("records", [[], [{"id": "empty", "language": "en", "text": ""}]])

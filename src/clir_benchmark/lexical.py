@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import atexit
 import math
+import multiprocessing
+import os
 import shutil
 import sqlite3
 import time
 import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict
+from itertools import repeat
 from pathlib import Path
 
 from .artifacts import rows
@@ -227,6 +233,11 @@ def prepare_bm25(config: Config, corpus: str) -> Path:
     )
 
 
+def _validate_depth(k: int) -> None:
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValidationError("BM25 retrieval k must be a positive integer")
+
+
 class BM25Index:
     """Score posting matches with language-pool statistics and disk-backed SQL.
 
@@ -258,8 +269,7 @@ class BM25Index:
     def search(
         self, queries: Iterable[str], target_languages: tuple[str, ...], *, k: int = 100
     ) -> Iterator[list[tuple[str, float]]]:
-        if isinstance(k, bool) or not isinstance(k, int) or k < 1:
-            raise ValidationError("BM25 retrieval k must be a positive integer")
+        _validate_depth(k)
         languages = tuple(sorted(set(target_languages) & self.manifest["languages"].keys()))
         stats = [self.manifest["languages"][language] for language in languages]
         n = sum(item["documents"] for item in stats)
@@ -307,6 +317,69 @@ class BM25Index:
                 ),
             ).fetchall()
             yield [(chunk_id, float(score)) for chunk_id, score in ranking]
+
+
+_worker_index: BM25Index | None = None
+
+
+def _start_search_worker(path, config, ready):
+    global _worker_index
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[name] = "1"
+    _worker_index = BM25Index(path, config)
+    atexit.register(_worker_index.db.close)
+    _worker_index.db.execute("PRAGMA threads=0")
+    # The first search batch must exclude process startup and opening the index.
+    ready.wait()
+
+
+def _search_one(query, languages, k):
+    assert _worker_index is not None
+    return next(_worker_index.search((query,), languages, k=k))
+
+
+class _ParallelBM25:
+    def __init__(self, pool: ProcessPoolExecutor):
+        self.pool = pool
+
+    def search(
+        self, queries: Iterable[str], target_languages: tuple[str, ...], *, k: int = 100
+    ) -> Iterator[list[tuple[str, float]]]:
+        _validate_depth(k)
+        # The pipeline supplies one bounded batch. Schedule queries individually
+        # for load balancing, while map returns rankings in input order.
+        yield from self.pool.map(_search_one, queries, repeat(target_languages), repeat(k))
+
+
+@contextmanager
+def search_index(
+    path: Path, config: BM25Config, workers: int = 1
+) -> Iterator[BM25Index | _ParallelBM25]:
+    """Open a single index or a persistent pool sharing its immutable SQLite file."""
+    if type(workers) is not int or workers < 1:
+        raise ValidationError("bm25_workers must be a positive integer")
+    if workers == 1:
+        with BM25Index(path, config) as index:
+            yield index
+        return
+
+    # Validate before spawning so a missing or incompatible index produces the
+    # same actionable error as a serial search. No connection crosses processes.
+    with BM25Index(path, config):
+        pass
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(
+        max_workers=workers,
+        mp_context=context,
+        initializer=_start_search_worker,
+        initargs=(path, config, context.Barrier(workers, timeout=120)),
+    ) as pool:
+        # Executors start lazily. The initializer barrier ensures that each
+        # connection exists before any of these no-op tasks returns.
+        warmup = [pool.submit(os.getpid) for _ in range(workers)]
+        for future in warmup:
+            future.result()
+        yield _ParallelBM25(pool)
 
 
 def bm25_scoring(config: BM25Config) -> dict:

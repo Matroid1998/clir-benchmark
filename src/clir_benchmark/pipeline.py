@@ -58,7 +58,7 @@ from .embedding import (
 from .encoders import Encoder, HuggingFaceEncoder, ModelSpec, load_registry
 from .errors import ValidationError
 from .hyde import load_hyde
-from .lexical import BM25Index, bm25_path, bm25_scoring
+from .lexical import bm25_path, bm25_scoring, search_index
 from .metrics import aggregate, score_query
 from .relevance import build_settings, judge, judge_documents
 from .results import export_result
@@ -671,6 +671,16 @@ def embed(
     return result
 
 
+def _bm25_execution(config: Config) -> dict:
+    """Keep serial run IDs stable. Batch size affects parallel search timings."""
+    if config.bm25_workers == 1:
+        return {}
+    return {
+        "bm25_workers": config.bm25_workers,
+        "bm25_query_batch_size": config.runtime.query_batch_size,
+    }
+
+
 def run_path(
     config: Config,
     corpus: str,
@@ -731,6 +741,7 @@ def run_path(
             )
         if baseline in {"hyde-bm25", "hyde-hybrid"}:
             identity.update(index=str(bm25_path(config, corpus)), bm25=bm25_scoring(config.bm25))
+            identity.update(_bm25_execution(config))
         if baseline == "hyde-hybrid":
             identity["fusion"] = {"method": "rrf", **asdict(config.hybrid)}
         if config.cache_hybrid_candidates:
@@ -776,6 +787,7 @@ def run_path(
             "relevance": config.relevance_key(corpus),
             "index": str(bm25_path(config, corpus)),
             "bm25": bm25_scoring(config.bm25),
+            **_bm25_execution(config),
             "top_k": 100,
         }
         if config.cache_hybrid_candidates:
@@ -880,6 +892,7 @@ def retrieve(
     refused = {row["id"] for row in generated or () if row.get("status") == "provider_refused"}
     cache_candidates = config.cache_hybrid_candidates
     fuse_cached = cache_candidates and backend == "hybrid"
+    parallel_search = config.bm25_workers > 1 and backend in {"bm25", "hybrid"} and not fuse_cached
     prefix = baseline.removesuffix(backend)
     component_paths = {}
     components = {}
@@ -898,6 +911,12 @@ def retrieve(
                     raise ValidationError(
                         f"Prepare the {name} candidate run before hybrid retrieval: {path}"
                     )
+                if (
+                    name == "bm25"
+                    and read_json(path / "manifest.json").get("bm25_workers", 1)
+                    != config.bm25_workers
+                ):
+                    raise ValidationError("BM25 candidate worker count differs from configuration")
                 component_paths[name] = str(path)
                 components[name] = rows(path / "candidates.parquet")
 
@@ -941,14 +960,14 @@ def retrieve(
             lexical_manifest = read_json(path / "manifest.json")
         if backend in {"bm25", "hybrid"} and not fuse_cached:
             local = os.environ.get("SLURM_TMPDIR")
-            if cache_candidates and local:
+            if (cache_candidates or parallel_search) and local:
                 copy = Path(
                     resources.enter_context(TemporaryDirectory(dir=local, prefix="bm25-search-"))
                 )
                 shutil.copyfile(path / "index.sqlite", copy / "index.sqlite")
                 shutil.copyfile(path / "manifest.json", copy / "manifest.json")
                 path = copy
-            lexical = resources.enter_context(BM25Index(path, config.bm25))
+            lexical = resources.enter_context(search_index(path, config.bm25, config.bm25_workers))
             query_texts = {
                 row["id"]: row["question"]
                 for row in rows(relevance_dir / "queries.parquet", ["id", "question"])
@@ -973,6 +992,15 @@ def retrieve(
                 ("retrieval_seconds_amortized", pa.float64()),
             ]
         )
+        if parallel_search:
+            timing_schema = pa.schema(
+                [
+                    *timing_schema,
+                    ("batch_start", pa.int64()),
+                    ("batch_queries_searched", pa.int64()),
+                    ("batch_wall_seconds", pa.float64()),
+                ]
+            )
         if fuse_cached:
             timing_schema = pa.schema(
                 [
@@ -1085,6 +1113,14 @@ def retrieve(
                                 None if query_id in refused else batch_seconds / len(search_ids)
                             )
                             component_times = {}
+                            if parallel_search:
+                                component_times.update(
+                                    batch_start=start,
+                                    batch_queries_searched=len(search_ids),
+                                    batch_wall_seconds=batch_seconds
+                                    if seconds is not None
+                                    else None,
+                                )
                             if fuse_cached:
                                 component_times = {
                                     f"{name}_seconds_amortized": cached[name][position]["seconds"]
@@ -1135,6 +1171,20 @@ def retrieve(
                                 )
             if any(next(stream, None) is not None for stream in components.values()):
                 raise ValidationError("Unexpected trailing hybrid candidates")
+        timing_contract = (
+            "sum of cached component search wall times and current fusion wall time, each amortized per batch; excludes artifact I/O; reconstructed serial total"
+            if fuse_cached
+            else "search and fusion wall time per batch divided by batch size; excludes model/index loading and result serialization"
+        )
+        if parallel_search:
+            timing_contract = (
+                "Parallel BM25 search and any direct fusion measured as batch wall time divided by "
+                "nonrefused queries. Batch wall seconds repeat for each searched query in the same "
+                "(setting_id, batch_start). Excludes model and worker setup and result serialization. "
+                "These measurements describe average wall time per query at batch throughput."
+            )
+        elif fuse_cached and config.bm25_workers > 1:
+            timing_contract += ". BM25 component uses cached parallel batch timings."
         write_json(
             temporary / "manifest.json",
             {
@@ -1175,11 +1225,8 @@ def retrieve(
                     if hyde_manifest is not None
                     else {}
                 ),
-                "timing_contract": (
-                    "sum of cached component search wall times and current fusion wall time, each amortized per batch; excludes artifact I/O; reconstructed serial total"
-                    if fuse_cached
-                    else "search and fusion wall time per batch divided by batch size; excludes model/index loading and result serialization"
-                ),
+                "timing_contract": timing_contract,
+                **({"bm25_workers": config.bm25_workers} if lexical_manifest is not None else {}),
                 **(
                     {"candidate_depth": candidate_k, "component_runs": component_paths}
                     if cache_candidates

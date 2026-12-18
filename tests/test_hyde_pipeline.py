@@ -206,7 +206,7 @@ def test_hyde_hybrid_reuses_components_and_preserves_refused_questions(
         pytest.fail("Cached HyDE fusion ran a search backend")
 
     monkeypatch.setattr("clir_benchmark.pipeline.DenseIndex.search", forbidden)
-    monkeypatch.setattr("clir_benchmark.pipeline.BM25Index.search", forbidden)
+    monkeypatch.setattr("clir_benchmark.pipeline.search_index", forbidden)
     variant = retrieve(config, corpus, alias, baseline="hyde-hybrid", hyde_language=language)
     assert list(rows(variant / "run.parquet")) == list(rows(direct / "run.parquet"))
     report = evaluate(config, corpus, alias, baseline="hyde-hybrid", hyde_language=language)

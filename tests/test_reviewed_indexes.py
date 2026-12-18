@@ -7,7 +7,14 @@ import pytest
 from conftest import FixtureEncoder
 from test_pipeline import write_rows
 
-from clir_benchmark.config import Config, DatasetSpec, SharedSentenceConfig, SourceSpec
+from clir_benchmark.config import (
+    DEDUPLICATION_RULES,
+    Config,
+    DatasetSpec,
+    SharedSentenceConfig,
+    SourceSpec,
+    load_config,
+)
 from clir_benchmark.errors import ValidationError
 from clir_benchmark.lexical import bm25_path, prepare_bm25
 from clir_benchmark.pipeline import embed, embedding_path, model_spec, prepare_corpus
@@ -144,6 +151,86 @@ def test_incremental_job_ids_prior_selection_and_disabled_backends(tmp_path, mon
     result = launch(Path("fixture.yaml"), config, ["eurlex"], True, [], submit=True)
     assert "--model" not in calls[-1] and "dense" not in calls[-1]
     assert result["eurlex"] == {"chunks": "45", "dense": {}, "bm25": None}
+
+
+def test_chemistry_refresh_uses_configured_prior_for_validation_and_submission(
+    tmp_path, monkeypatch
+):
+    run = tmp_path / "refresh"
+    prior = tmp_path / "narval-20261213-verified-retrieval"
+    path = run / "project/configs/verified-20261217-chemistry-retrieval.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_bytes((SCRIPTS.parent / "configs" / path.name).read_bytes())
+    config = load_config(path)
+    previous = load_config(SCRIPTS.parent / "configs/verified-20261213-retrieval.yaml")
+    assert config.prior_index_campaign == prior
+    assert list(config.datasets) == ["chemistry"]
+    assert config.corpus_deduplication_rules("chemistry") == DEDUPLICATION_RULES
+    assert config.deduplication_additions_config is None
+    assert config.chunking == previous.chunking and config.bm25 == previous.bm25
+    assert config.runtime == previous.runtime and config.models == previous.models
+    assert all(model_spec(config, m) == model_spec(previous, m) for m in config.models)
+    validated = []
+    submitted = []
+
+    def validate(config, corpus, campaign, bm25, models):
+        validated.append((corpus, campaign))
+        return {"chunks-chemistry": None, "bm25-chemistry": None, f"dense-chemistry-{ALIAS}": None}
+
+    def scheduler(command, *, text, env):
+        submitted.append(command)
+        assert command[command.index("--prior-campaign") + 1] == str(prior)
+        assert command[command.index("--config") + 1] == str(path)
+        assert command[command.index("--corpus") + 1] == "chemistry"
+        assert "--reuse-only" not in command
+        assert env["CLIR_CHUNK_TIME"] == "1-00:00:00"
+        assert env["CLIR_BM25_TIME"] == "10:00:00"
+        assert env["CLIR_DENSE_TIME"] == "2-00:00:00"
+        return (
+            "Submitted chunks-chemistry 11\n"
+            "Submitted bm25-chemistry 12 (after 11)\n"
+            f"Submitted dense-chemistry-{ALIAS} 13 (after 11)\n"
+        )
+
+    monkeypatch.delenv("CLIR_CHUNK_TIME", raising=False)
+    monkeypatch.delenv("CLIR_DENSE_TIME", raising=False)
+    monkeypatch.setenv("CLIR_BM25_TIME", "10:00:00")
+    monkeypatch.setitem(launch.__globals__, "validate_prior", validate)
+    monkeypatch.setattr(subprocess, "check_output", scheduler)
+    args = path, config, ["chemistry"], True, [ALIAS]
+    assert launch(*args)["chemistry"]["chunks"] == "planned"
+    assert not submitted and not (run / "job_status").exists()
+    assert launch(*args, submit=True) == {
+        "chemistry": {"chunks": "11", "bm25": "12", "dense": {ALIAS: "13"}}
+    }
+    assert validated == [("chemistry", prior)] * 2 and len(submitted) == 1
+    with pytest.raises(ValidationError, match="distinct prior"):
+        launch(path, replace(config, prior_index_campaign=run), ["chemistry"], True, [])
+
+
+def test_chemistry_refresh_rejects_dedup_drift_and_missing_report(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    update = runpy.run_path(str(SCRIPTS / "update_shared_index.py"))
+    config = load_config(SCRIPTS.parent / "configs/verified-20261217-chemistry-retrieval.yaml")
+    assert config.datasets["chemistry"].corpus.revision == update["CHEMISTRY_REFRESH"]
+    audit = update["REFRESH_AUDIT"]
+    assert audit["raw_editions"] - sum(audit["removed_editions_by_rule"].values()) == 1_705_884
+    update["check_refresh_audit"](audit)
+    for field in (
+        "fingerprint",
+        "raw_publications",
+        "retained_editions",
+        "removed_editions_by_rule",
+    ):
+        with pytest.raises(ValidationError, match=field):
+            update["check_refresh_audit"]({**audit, field: None})
+    spec = config.datasets["chemistry"]
+    spec = replace(spec, corpus=replace(spec.corpus, local_dir=str(tmp_path)))
+    write_json(tmp_path / "manifest.json", {})
+    with pytest.raises(ValidationError, match="report.json"):
+        update["check_prepared_corpus"](
+            replace(config, datasets={"chemistry": spec}), "chemistry", tmp_path
+        )
 
 
 def test_incremental_legal_inventory_includes_annexes(tmp_path, monkeypatch, chunker):

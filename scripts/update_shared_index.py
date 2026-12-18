@@ -25,6 +25,27 @@ from clir_benchmark.verified_corpora import (
     verified_query_from_row,
 )
 
+# Independent full-release audit of the refreshed patents, before chunking.
+CHEMISTRY_REFRESH = "f45180e0b0ef48bf051b6eabe3996627b5334441"
+REFRESH_AUDIT = {
+    "raw_publications": 1_481_448,
+    "raw_editions": 1_874_115,
+    "retained_publications": 1_389_853,
+    "retained_editions": 1_705_884,
+    "removed_editions_by_rule": {
+        "whole-document": 94_204,
+        "language-abstract": 74_027,
+        "language-text": 0,
+    },
+    "fingerprint": "066821c6de719a6db7ac5d6272d238de629216d97700152d440bd563db4b0922",
+}
+
+
+def check_refresh_audit(audit: dict) -> None:
+    for field, expected in REFRESH_AUDIT.items():
+        if audit.get(field) != expected:
+            raise ValidationError(f"Chemistry refresh differs from pinned audit: {field}")
+
 
 def check_release_hashes(config: Config, corpus: str) -> None:
     """Verify the staged indexing inputs before preparing or accepting cached chunks."""
@@ -48,7 +69,11 @@ def check_release_hashes(config: Config, corpus: str) -> None:
 
 def check_prepared_corpus(config: Config, corpus: str, dest: Path) -> None:
     manifest = read_json(dest / "manifest.json")
-    local_dir = config.datasets[corpus].corpus.local_dir
+    source = config.datasets[corpus].corpus
+    local_dir = source.local_dir
+    refresh = corpus == "chemistry" and source.revision == CHEMISTRY_REFRESH
+    if refresh and (not local_dir or not (Path(local_dir) / "report.json").is_file()):
+        raise ValidationError("Chemistry refresh requires the published report.json")
     if local_dir and (Path(local_dir) / "report.json").is_file():
         report = read_json(Path(local_dir) / "report.json")
         expected = report["configs"]["corpus"]
@@ -78,8 +103,11 @@ def check_prepared_corpus(config: Config, corpus: str, dest: Path) -> None:
                 or manifest["languages"] != languages
             ):
                 raise ValidationError("Prepared source inventory differs from published release")
-            if config.corpus_deduplication_rules(corpus):
+            rules = config.corpus_deduplication_rules(corpus)
+            if rules:
                 audit = read_json(dest / "duplicate-audit.json")
+                if refresh and rules == DEDUPLICATION_RULES:
+                    check_refresh_audit(audit)
                 kept = store.db.execute("""
                     SELECT COUNT(DISTINCT s.source_id), COUNT(*) FROM sources s
                     WHERE EXISTS (SELECT 1 FROM chunks c WHERE c.source_unit_id=s.id)

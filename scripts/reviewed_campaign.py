@@ -1,4 +1,8 @@
-"""Submit preparation gates and final analysis around the reviewed Slurm arrays."""
+"""Submit preparation gates and final analysis around the reviewed Slurm arrays.
+
+Use the same --config for relevance, prepare and launch. Launch automatically
+resumes an existing retrieval plan and queues the summary after the final arrays.
+"""
 
 import argparse
 import fcntl
@@ -6,6 +10,7 @@ import json
 import os
 import shlex
 import subprocess
+from functools import partial
 from pathlib import Path
 
 from assemble_reviewed_generations import assemble
@@ -32,7 +37,7 @@ def verified_transfer(name):
         raise ValidationError(f"Missing or stale verified transfer receipt for {name}")
 
 
-def verify(config, corpus, selection):
+def verify(config, corpus, selection, config_path=CONFIG):
     checks = check(config, corpus)
     expected = selection[corpus]
     if (checks["questions"], checks["eligible_query_settings"]) != (
@@ -42,7 +47,10 @@ def verify(config, corpus, selection):
         raise ValidationError(f"Reviewed cohort mismatch for {corpus}")
     if any("translate-" in b or "hyde-" in b for b in config.baselines):
         generation = read_json(GENERATION)
-        if generation["config_sha256"] != file_digest(CONFIG) or generation["new_api_attempts"]:
+        if (
+            generation["config_sha256"] != file_digest(config_path)
+            or generation["new_api_attempts"]
+        ):
             raise ValidationError("Unexpected generation provenance")
         if generation["questions"][corpus] != checks["questions"]:
             raise ValidationError("Generation cohort size differs")
@@ -83,16 +91,19 @@ def verify(config, corpus, selection):
     return checks
 
 
-def worker(stage, corpus, config_hash):
-    if file_digest(CONFIG) != config_hash:
+def worker(stage, corpus, config_hash, config_path=CONFIG):
+    if file_digest(config_path) != config_hash:
         raise ValidationError("Campaign configuration changed")
-    config = load_config(CONFIG)
+    config = load_config(config_path)
     selection = read_json(RUN / "inputs/selection.json")
     if stage == "generations":
         verified_transfer("december")
+        previous = (
+            config.prior_index_campaign or RUN.parent / "narval-20261119-verified-query-generation"
+        )
         receipt = assemble(
-            CONFIG,
-            RUN.parent / "narval-20261119-verified-query-generation/artifacts",
+            config_path,
+            previous / "artifacts",
             RUN / "generations/december",
             GENERATION,
         )
@@ -107,11 +118,11 @@ def worker(stage, corpus, config_hash):
         prepare_relevance(config, corpus, work_dir=Path(os.environ["SLURM_TMPDIR"]))
         result = check(config, corpus)
     elif stage == "ready":
-        result = verify(config, corpus, selection)
+        result = verify(config, corpus, selection, config_path)
     elif stage == "summary":
         from summarize_reviewed import summarize
 
-        result = summarize(RUN)
+        result = summarize(RUN, config_path)
     else:
         raise ValueError(stage)
     print(json.dumps(result))
@@ -122,9 +133,9 @@ def worker(stage, corpus, config_hash):
     )
 
 
-def queue(stage, jobs, parents=(), corpus=""):
+def queue(stage, jobs, parents=(), corpus="", *, config_path=CONFIG):
     key = stage + ("-" + corpus if corpus else "")
-    tag = file_digest(CONFIG)
+    tag = file_digest(config_path)
     done = STATE / f"{key}.done.json"
     if done.exists():
         record = read_json(done)
@@ -134,17 +145,21 @@ def queue(stage, jobs, parents=(), corpus=""):
     if key in jobs:
         prior = jobs[key]
         state = (
-            subprocess.check_output(["sacct", "-XnP", "-j", prior, "-o", "State"], text=True)
+            subprocess.check_output(["sacct", "-XnP", "-j", prior, "-o", "State%40"], text=True)
             .strip()
             .split()
         )
         if not state or state[0] not in (
+            "BOOT_FAIL",
             "CANCELLED",
+            "COMPLETED",
+            "DEADLINE",
             "FAILED",
             "TIMEOUT",
             "OUT_OF_MEMORY",
             "NODE_FAIL",
             "PREEMPTED",
+            "REVOKED",
         ):
             return prior
     deps = {i for i in parents if i}
@@ -173,9 +188,17 @@ def queue(stage, jobs, parents=(), corpus=""):
         args.extend(["--dependency=afterok:" + ":".join(sorted(deps)), "--kill-on-invalid-dep=yes"])
     # sbatch copies a submitted script into its spool. Launch the deployed
     # wrapper by absolute path so its directory is the campaign project.
-    args.append(
-        "--wrap=" + shlex.join(["bash", str(SCRIPT), "worker", stage, corpus or "all", tag])
-    )
+    command = [
+        "bash",
+        str(SCRIPT),
+        "worker",
+        stage,
+        corpus or "all",
+        tag,
+        "--config",
+        str(config_path),
+    ]
+    args.append("--wrap=" + shlex.join(command))
     jid = subprocess.check_output(args, text=True).strip().split(";")[0]
     if not jid.isdecimal():
         raise ValidationError(f"Unexpected job ID {jid}")
@@ -185,47 +208,76 @@ def queue(stage, jobs, parents=(), corpus=""):
     return jid
 
 
-def submit(stage):
+def submit(stage, config_path=CONFIG):
     verified_transfer("inputs")
+    config = load_config(config_path)
+    if config.output_dir.parent != RUN:
+        raise ValidationError("Use the configuration deployed in this campaign")
+    plan = STATE / "retrieval/plan.json"
+    tag = file_digest(config_path)
+    if plan.exists() and read_json(plan)["configuration_sha256"] != tag:
+        raise ValidationError("Retrieval plan uses a different configuration")
+    # Gate jobs can still be pending before any plan or done receipt exists.
+    marker = STATE / "reviewed-config.json"
+    if marker.exists() and read_json(marker)["config_sha256"] != tag:
+        raise ValidationError("Campaign configuration changed")
     ledger = STATE / "reviewed-jobs.json"
     jobs = read_json(ledger) if ledger.exists() else {}
+    enqueue = partial(queue, config_path=config_path)
     if stage == "summary":
         final = read_json(STATE / "retrieval/final.json")
-        return queue("summary", jobs, final["afterok"])
+        return enqueue("summary", jobs, final["afterok"])
     indexes = read_json(STATE / "reviewed-index-jobs.json")
-    relevant = {c: queue("relevance", jobs, [idx["chunks"]], c) for c, idx in indexes.items()}
+    if missing := set(config.datasets) - indexes.keys():
+        raise ValidationError(f"Missing index jobs for {sorted(missing)}")
+    if not marker.exists():
+        atomic_json(marker, {"config_sha256": tag})
+    relevant = {c: enqueue("relevance", jobs, [indexes[c]["chunks"]], c) for c in config.datasets}
     if stage == "relevance":
         return
-    config = load_config(CONFIG)
     generation = None
     if any("translate-" in b or "hyde-" in b for b in config.baselines):
         verified_transfer("december")
-        generation = queue("generations", jobs)
+        generation = enqueue("generations", jobs)
     flags = []
-    for c, idx in indexes.items():
-        gate = queue(
+    for c in config.datasets:
+        idx = indexes[c]
+        gate = enqueue(
             "ready", jobs, [generation, relevant[c], idx.get("bm25"), *idx["dense"].values()], c
         )
         flags.extend(["--after", f"{c}={gate}"])
     print(" ".join(flags), flush=True)
     if stage == "launch":
-        action = "resume" if (STATE / "retrieval/plan.json").exists() else "submit"
+        action = "resume" if plan.exists() else "submit"
         subprocess.run(
-            ["bash", str(PROJECT / "scripts/submit_reviewed_retrieval.sh"), action, *flags],
+            [
+                "bash",
+                str(PROJECT / "scripts/submit_reviewed_retrieval.sh"),
+                action,
+                "--config",
+                str(config_path),
+                *flags,
+            ],
             check=True,
         )
-        submit("summary")
+        submit("summary", config_path)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["relevance", "prepare", "launch", "summary", "worker"])
     parser.add_argument("params", nargs="*")
-    args = parser.parse_args()
+    parser.add_argument("--config", type=Path, default=CONFIG)
+    args = parser.parse_args(argv)
+    config_path = args.config.resolve()
     if args.action == "worker":
         name, c, sha = args.params
-        worker(name, c if c != "all" else "", sha)
+        worker(name, c if c != "all" else "", sha, config_path)
     else:
         with (STATE / "reviewed-campaign.lock").open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            submit(args.action)
+            submit(args.action, config_path)
+
+
+if __name__ == "__main__":
+    main()

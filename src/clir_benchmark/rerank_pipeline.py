@@ -559,6 +559,11 @@ def rerank(
                     "parent_run": str(parent),
                     "parent_files": parent_hashes,
                     "parent_manifest": parent_manifest,
+                    **(
+                        {"bm25_workers": parent_manifest["bm25_workers"]}
+                        if "bm25_workers" in parent_manifest
+                        else {}
+                    ),
                     "selected_baselines": list(config.baselines),
                     "corpus": corpus,
                     "model": asdict(spec) if spec else None,
